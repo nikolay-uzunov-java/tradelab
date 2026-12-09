@@ -22,6 +22,16 @@ describe('account inputs', () => {
       current_balance: '-5.01', default_risk_pct: '100',
     });
   });
+  it('requires an explicit current balance when editing', () => {
+    expect(() => readAccount(form({ current_balance: '' }), true)).toThrow();
+  });
+
+  it('rejects file uploads in account text fields', () => {
+    const data = form();
+    data.set('name', new Blob(['fixture']));
+    expect(() => readAccount(data)).toThrow();
+  });
+
   it.each<Record<string, string>>([
     { name: ' \t\u00a0' }, { account_type: '__proto__' }, { initial_balance: '-0.001' },
     { initial_balance: '9999999999999999.995' }, { default_risk_pct: '0.0000000000001' },

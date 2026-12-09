@@ -6,5 +6,17 @@ loadEnvConfig(process.cwd(), process.env.NODE_ENV === 'development');
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 if (publicKey) validatePublicKey(publicKey);
 
-const config: NextConfig = { poweredByHeader: false };
+const config: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{
+      source: '/auth/confirm',
+      headers: [
+        { key: 'Cache-Control', value: 'private, no-store' },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+      ],
+    }];
+  },
+};
 export default config;

@@ -14,6 +14,9 @@ values ('Isolation test', 'personal', 100199.94995, 9999999999999999.99, 0.12345
 
 do $$
 begin
+  if has_function_privilege(current_user, 'public.create_tradelab_profile()', 'EXECUTE') then
+    raise exception 'Profile trigger function is executable by the client';
+  end if;
   if (select count(*) from public.profiles) <> 1 then
     raise exception 'Profile provisioning or isolation failed';
   end if;
@@ -28,6 +31,17 @@ begin
     update public.trading_accounts set name = U&'\00A0\2003' where name = 'Isolation test';
     raise exception 'Whitespace-only name was accepted';
   exception when check_violation then null;
+  end;
+  begin
+    insert into public.trading_accounts (user_id, name, account_type, initial_balance, current_balance, default_risk_pct)
+    values ('00000000-0000-4000-8000-000000000002', 'Unauthorized', 'personal', 0, 0, 0);
+    raise exception 'Cross-user insert was allowed';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.trading_accounts where name = 'Isolation test';
+    raise exception 'Client deletion was allowed';
+  exception when insufficient_privilege then null;
   end;
   begin
     update public.trading_accounts set user_id = '00000000-0000-4000-8000-000000000002';

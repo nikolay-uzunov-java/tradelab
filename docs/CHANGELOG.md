@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 1 review
+
+- Require explicit email confirmation and harden session cookies.
+- Validate account edit inputs and extend Auth and database regression coverage.
+- Document isolated Supabase integration and add a CLI config with seeding disabled.
+
 ## 0.1.0 — Phase 1
 
 - Added local Next.js foundation, strict TypeScript, Tailwind, ESLint and Vitest.

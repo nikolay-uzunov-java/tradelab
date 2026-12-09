@@ -16,7 +16,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Sidebar />
         <form action={signOut}><button className="secondary">Sign out</button></form>
       </aside>
-      <main id="main" className="workspace-main">{children}</main>
+      <main id="main" tabIndex={-1} className="workspace-main">{children}</main>
     </div>
   );
 }

@@ -8,7 +8,7 @@ export async function saveAccount(id: string | null, _state: { message: string; 
   const client = await requireUser();
   let account;
   try {
-    account = readAccount(form);
+    account = readAccount(form, id !== null);
   } catch (error) {
     return { message: error instanceof Error ? error.message : 'Check the account details.' };
   }
