@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readAccount } from './accounts';
+import { formatRisk, readAccount } from './accounts';
 
 function form(values: Record<string, string> = {}) {
   const data = new FormData();
@@ -37,4 +37,15 @@ describe('account inputs', () => {
     { initial_balance: '9999999999999999.995' }, { default_risk_pct: '0.0000000000001' },
     { default_risk_pct: '101' },
   ])('rejects invalid input %j', (values) => expect(() => readAccount(form(values))).toThrow());
+});
+
+it.each([
+  ['5.000000000000', '5'],
+  ['2.500000000000', '2.5'],
+  ['1.000000000000', '1'],
+  ['0.000000000001', '0.000000000001'],
+  ['0.123456789012', '0.123456789012'],
+  ['100', '100'],
+])('formats risk %s as %s without rounding', (value, expected) => {
+  expect(formatRisk(value)).toBe(expected);
 });

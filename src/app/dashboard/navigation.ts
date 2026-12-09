@@ -5,7 +5,6 @@ export const plannedSections = {
   backtesting: 'Backtesting',
   calendar: 'Calendar',
   templates: 'Templates',
-  settings: 'Settings',
 } as const;
 
 export const navigation = [
@@ -17,5 +16,5 @@ export const navigation = [
   ['calendar', plannedSections.calendar],
   ['accounts', 'Accounts'],
   ['templates', plannedSections.templates],
-  ['settings', plannedSections.settings],
+  ['settings', 'Settings'],
 ] as const;

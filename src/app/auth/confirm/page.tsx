@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { SubmitButton } from '@/app/form-feedback';
+import { isEmailToken } from '@/lib/auth-input';
 import { confirmEmail } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +11,7 @@ export default async function ConfirmEmail({
   searchParams: Promise<{ token_hash?: string | string[]; type?: string | string[] }>;
 }) {
   const { token_hash: tokenHash, type } = await searchParams;
-  const valid = type === 'email' && typeof tokenHash === 'string' && /^[a-zA-Z0-9_-]{1,512}$/.test(tokenHash);
+  const valid = type === 'email' && isEmailToken(tokenHash);
 
   return (
     <main className="auth-page">
@@ -18,7 +20,7 @@ export default async function ConfirmEmail({
         {valid ? (
           <form action={confirmEmail}>
             <input type="hidden" name="token_hash" value={tokenHash} />
-            <button type="submit">Confirm email</button>
+            <SubmitButton label="Confirm email" busy="Confirming…" />
           </form>
         ) : <p role="alert">Open the confirmation link from your signup email.</p>}
         <Link href="/login">Return to sign in</Link>

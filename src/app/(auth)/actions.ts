@@ -1,35 +1,43 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { readEmail, readNewPassword, readPassword, type FormFeedback } from '@/lib/auth-input';
 import { serverClient, requireUser } from '@/lib/supabase/server';
 
-export async function authenticate(form: FormData) {
-  const register = form.get('mode') === 'register';
-  const page = register ? '/register' : '/login';
-  const client = await serverClient();
-  if (!client) redirect(page + '?status=configuration');
+const signupMessage = 'If registration can proceed, you will receive a confirmation email. Check your inbox or sign in.';
 
-  const email = String(form.get('email') ?? '').trim();
-  const password = String(form.get('password') ?? '');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !password ||
-      new TextEncoder().encode(password).length > 72 || (register && password.length < 12)) {
-    redirect(page + '?status=invalid');
-  }
+export async function authenticate(register: boolean, _state: FormFeedback, form: FormData): Promise<FormFeedback> {
+  const email = readEmail(form);
+  if (!email) return { message: 'Enter a valid email address.' };
+
+  const client = await serverClient();
+  if (!client) return { message: 'Authentication is temporarily unavailable.' };
 
   if (register) {
-    const { error } = await client.auth.signUp({ email, password });
-    if (error) redirect('/register?status=failed');
-    redirect('/login?status=check-email');
+    const input = readNewPassword(form);
+    if (input.error) return { message: input.error };
+    try {
+      await client.auth.signUp({ email, password: input.password });
+    } catch {
+      // Keep registration responses consistent across accounts and delivery errors.
+    }
+    return { message: signupMessage, success: true };
   }
 
-  const { error } = await client.auth.signInWithPassword({ email, password });
-  if (error) redirect('/login?status=failed');
+  const password = readPassword(form);
+  if (!password) return { message: 'Enter your password.' };
+  try {
+    const { error } = await client.auth.signInWithPassword({ email, password });
+    if (error) return { message: 'Could not sign in. Check your details and confirm your email before signing in.' };
+  } catch {
+    return { message: 'Could not sign in. Try again shortly.' };
+  }
   redirect('/dashboard');
 }
 
 export async function signOut() {
   const client = await requireUser();
-  const { error } = await client.auth.signOut({ scope: 'local' });
-  if (error) redirect('/dashboard?status=logout-failed');
+  const signedOut = await client.auth.signOut({ scope: 'local' }).then(({ error }) => !error, () => false);
+  if (!signedOut) redirect('/dashboard?status=logout-failed');
   redirect('/login');
 }

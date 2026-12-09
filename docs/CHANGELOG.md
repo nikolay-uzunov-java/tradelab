@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 1 integration hardening
+
+- Added accessible password visibility, confirmation and pending feedback.
+- Added scanner-resistant email recovery and current-password verification in Settings.
+- Trimmed display-only risk trailing zeros and improved account action feedback.
+- Added regression coverage, hosted setup instructions and Brevo IP troubleshooting.
+
 ## Phase 1 review
 
 - Require explicit email confirmation and harden session cookies.

@@ -15,3 +15,7 @@ enable_confirmations = true
 [auth.email.template.confirmation]
 subject = "Confirm your TradeLab email"
 content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your TradeLab password"
+content_path = "./supabase/templates/recovery.html"

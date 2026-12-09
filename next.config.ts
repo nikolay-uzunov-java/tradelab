@@ -9,14 +9,14 @@ if (publicKey) validatePublicKey(publicKey);
 const config: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{
-      source: '/auth/confirm',
+    return ['/auth/confirm', '/reset-password', '/forgot-password'].map((source) => ({
+      source,
       headers: [
         { key: 'Cache-Control', value: 'private, no-store' },
         { key: 'Referrer-Policy', value: 'no-referrer' },
         { key: 'X-Frame-Options', value: 'DENY' },
       ],
-    }];
+    }));
   },
 };
 export default config;

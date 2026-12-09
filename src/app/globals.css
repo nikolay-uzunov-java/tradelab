@@ -52,3 +52,4 @@ button:disabled { opacity: .6; cursor: default; }
   .nav { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); margin-block: .65rem; }
   .nav a { font-size: .88rem; }
 }
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }

@@ -39,6 +39,40 @@ Copy `.env.example` and replace its placeholders with values from the developmen
 5. Register and check that unconfirmed sign-in fails. Open the link, then click **Confirm email**. Verify that repeating the link fails after submission. Sign out and sign back in. With two separate users, create and edit accounts and verify tenant isolation.
 6. Run `supabase/tests/accounts.sql` as a database administrator only on the isolated test database. It rolls back fixture data.
 
+## Password recovery and password changes
+
+In the hosted development Supabase project, keep the Email provider, email signup and **Confirm email** enabled, with anonymous sign-ins disabled. Set the minimum password length to 12 in the Email provider. Set **Authentication → URL Configuration → Site URL** to the exact TradeLab origin for that project. In **Authentication → Email Templates → Reset password**, paste the HTML from `supabase/templates/recovery.html`, or use this link in the template:
+
+```html
+<a href="{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&amp;type=recovery">Open password reset page</a>
+```
+
+Keep **Confirm signup** configured with the confirmation link above. Both templates use the Site URL. No wildcard redirect or extra application environment variable is needed. Disable transactional click tracking for these links so the provider does not rewrite, store or pre-follow credential URLs. Supabase supports recent-login checks for password changes. TradeLab reauthenticates with the current password and passes it to Supabase during the authenticated change. Verify the hosted project's password policy with both flows before changing any provider settings.
+
+The reset page only consumes a recovery token when the new password is submitted. The limited-lifetime Auth session used by the app stays in server memory for that request. Successful changes trigger global refresh-session revocation and direct the user back to sign in. Previously issued access tokens can remain valid until expiry.
+
+### Manual integration checklist
+
+- Register with mismatched and matching passwords. Verify that signup confirmation still works after opening the link without submitting, then reject consumed and expired links.
+- Request recovery for both an existing and a fresh email. Confirm equivalent UI messages. Use the actual mailbox to verify delivery and the exact callback host. Open and reload the link before submitting. Test mismatched passwords, a successful reset, and expired, reused and malformed links. Confirm the old password fails and the new password works. Test an unsolicited `next` query parameter and verify the app remains on its own origin.
+- In Settings, verify that a wrong current password and mismatched new passwords fail. Test a valid change, re-login, sign-out and refresh-session invalidation from a second browser. Verify that unauthenticated requests to Settings and Accounts redirect to login.
+- Verify account creation, validation and editing at desktop, tablet and mobile widths. Check that `2.500000000000` displays as `2.5` and that all meaningful risk digits and USD cents round-trip.
+- Verify tenant isolation using two dedicated test users. Run automated SQL checks only in a disposable database.
+
+### Brevo SMTP error 525
+
+The project owner reported registration initially failed with `525 5.7.1 Unauthorized IP address`. In Brevo, open **Settings → Security → Authorized IPs** and review **Unauthorized IP addresses**. Correlate the source IP and timestamp with the Supabase Auth SMTP error and confirm that the egress address is trusted. The owner authorized the detected SMTP source while keeping IP protection enabled, then confirmed delivery. Retest signup and password recovery after any egress change.
+
+An observed Supabase SMTP egress address may change. Confirm the provider's egress guarantees for production, monitor delivery and IP blocks, and keep the authorization list limited to verified sources. Brevo shares its authorized IP list across API and SMTP keys. Keep SMTP credentials in the Supabase dashboard, use separate test and production credentials, and use authenticated sender domains.
+
+- [Brevo SMTP troubleshooting](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP)
+- [Brevo IP authorization](https://help.brevo.com/hc/en-us/articles/5740111683858-Authorize-and-block-IP-addresses-for-API-and-SMTP-security)
+- [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+
+### Owner-reported hosted verification
+
+The project owner verified the local Next.js app against hosted Supabase, including the migration, registration, authenticated dashboard, Brevo SMTP after authorization, account creation and editing, automatic current balance initialization, decimal persistence, multiple accounts and persistence across sign-out and sign-in. The owner also confirmed RLS on both tables, all four policies, and two-way cross-user SELECT and UPDATE isolation including reads through the security-invoker view.
+
 ## GitHub and Vercel integration
 
 The Supabase GitHub integration uses the repository root and `supabase/migrations`. This repo includes Supabase CLI configuration with seeding disabled. Leave **Automatic branching** and **Deploy to production** disabled during Phase 1 review. When preview migrations are explicitly approved, connect this repository in the development project's GitHub integration and enable branching only for the intended test environment. Check the target's migration history first. Keep production auto-deploy disabled during integration testing.

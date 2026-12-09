@@ -2,6 +2,8 @@
 
 TradeLab is a commercial-ready trading journal centered on deterministic statistical optimization of each trader's strategies. The application uses a responsive navy and charcoal interface with teal controls, green gains, red losses and accessible typography. English and Bulgarian interfaces are planned. Navigation includes Overview, Trade Journal, Strategy Builder, Strategy Lab, Backtesting, Calendar, Accounts, Templates and Settings. Real accounts always start without generated trades.
 
+Phase 1 includes email registration and confirmation, sign-in and sign-out, password recovery by email and authenticated password changes in Settings. Account balances and risk retain exact decimal precision. Risk inputs display only meaningful fractional digits.
+
 ## Accounts and strategies
 
 Users can create multiple Personal, Demo, Backtesting and Prop Firm accounts in USD with initial and current balances and default risk. Later account functionality adds deposits, withdrawals and account-specific statistics.
