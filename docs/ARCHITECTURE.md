@@ -1,0 +1,13 @@
+# Architecture
+
+## Phase 1
+
+Next.js App Router, React, strict TypeScript and Tailwind CSS implement the workspace. ESLint and Vitest run independently of the production build. Keep financial input and database decoding in decimal strings and use decimal.js for calculations. The current balance is editable in Phase 1. A transaction ledger will take over balance calculation once deposits, withdrawals and settlements exist.
+
+Supabase SSR uses a publishable key in browser and server clients. Next.js validates public key format during configuration loading before building the bundle. Sessions use cookies with refresh in the proxy, and the workspace and account operations verify claims on the server. Account Server Actions validate input and use the user's session for database mutations. Row Level Security authorizes ownership. The confirmation page opens without consuming the email token. A same-origin Server Action verifies the token after form submission and redirects locally. Server sessions use HttpOnly and SameSite=Lax cookies, with Secure set for production builds. Browser-side Supabase access is unauthenticated in Phase 1; authenticated operations go through the server.
+
+Recovery uses a Supabase recovery token submitted with the new password in a Server Action. Opening the link performs no Auth mutation. The action confirms a recovery session was issued for the verified user, updates the password with a request-scoped client and revokes refresh sessions. Authenticated password changes confirm the current server identity and reauthenticate with the current password in a separate request-scoped client. Recovery and reauthentication sessions never enter the application cookie store. One-time email links use fixed application paths. The Auth Site URL determines the email link origin.
+
+## Planned boundaries
+
+Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

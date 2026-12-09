@@ -1,0 +1,35 @@
+# Product specification
+
+TradeLab is a commercial-ready trading journal centered on deterministic statistical optimization of each trader's strategies. The application uses a responsive navy and charcoal interface with teal controls, green gains, red losses and accessible typography. English and Bulgarian interfaces are planned. Navigation includes Overview, Trade Journal, Strategy Builder, Strategy Lab, Backtesting, Calendar, Accounts, Templates and Settings. Real accounts always start without generated trades.
+
+Phase 1 includes email registration and confirmation, sign-in and sign-out, password recovery by email and authenticated password changes in Settings. Account balances and risk retain exact decimal precision. Risk inputs display only meaningful fractional digits.
+
+## Accounts and strategies
+
+Users can create multiple Personal, Demo, Backtesting and Prop Firm accounts in USD with initial and current balances and default risk. Later account functionality adds deposits, withdrawals and account-specific statistics.
+
+Users can create unlimited strategies and entry rules with names and descriptions. Each trade independently selects the rules it fulfilled. Immutable versions preserve the strategy and rule definitions applicable to historical trades.
+
+## Trading journal
+
+Manual entries capture account, instrument, strategy, direction (Long or Short), selected rules, balance before trade, risk percentage and monetary risk, planned RR, realized R, outcome (Win, Loss, Break Even or custom), session, optional entry/stop-loss/take-profit prices, fees and commissions, and notes. Support edit, deletion, history and filters.
+
+Each trade supports a single target or multiple targets, including independent TP1 and TP2 planned RR and configurable allocations. Each portion records Take Profit, Stop Loss, Break Even or custom R. Aggregate weighted realized R and net USD and percentage returns. Count the position once across all partial exits.
+
+Record higher timeframes for market structure and lower timeframes for entry, including custom timeframes. Store duration as separate days, hours and minutes on input, with optional entry and exit timestamps. Report average duration and approximate candles for timeframes with a defined duration.
+
+## Templates and analytics
+
+Create, update, load and delete named templates. Save account, strategy, selected rules, instrument, direction, timeframes, risk and TP settings. Read the latest account balance when loading. Realized outcome, fees, notes and duration are excluded.
+
+The dashboard reports net P&L, percentage returns, win rate, profit factor, expectancy, maximum drawdown, average planned RR, an equity curve, recent trades and strategy performance. Strategy Lab groups historical results by fulfilled rule count, exact combination, individual rule, higher and lower timeframes, combined rule/timeframe combinations, TP1 and TP2 hit rates, RR, duration, sessions, instruments and Long/Short direction. Show monetary and percentage returns and realized R. Deterministic conclusions always show sample sizes and flag insufficient data, selection bias and overfitting. Historical performance provides no guarantee of future results.
+
+## Financial definitions
+
+Use decimal arithmetic and PostgreSQL numeric columns. Round USD half-up to cents (100199.94995 rounds to 100199.95). Retain decimal precision in risk percentages and RR. Compute risk amount from balance before trade × risk percentage ÷ 100. Planned RR expresses target reward divided by planned stop risk. Each portion contributes its allocation fraction times its outcome R to weighted realized R. Allocations sum to exactly 100%. A target uses its realized reward multiple, a full stop uses −1 R, and break even uses 0 R before fees. Net P&L equals risk amount × weighted realized R minus fees and commissions, rounded once at settlement. Net R divides net P&L by positive risk amount. Trade return divides net P&L by positive balance before trade. Metrics with zero or unavailable denominators are undefined. Store planned RR independently of realized R.
+
+The default win rate counts closed trades with positive net P&L divided by all closed trades with known net P&L, including zero and custom outcomes. Profit factor divides gross positive net P&L by the absolute sum of negative net P&L. Expectancy is average net R over eligible trades, alongside mean USD P&L if displayed. Maximum drawdown is the largest peak-to-subsequent-trough decline on the chosen equity series. Average planned RR uses closed trades with valid planned RR, weighted by position fractions within each trade. TP hit rates use trades eligible for the target as denominator and show eligible counts. Account-level returns and drawdown need cash-flow-adjusted series when deposits and withdrawals are supported.
+
+## Additional modules and future features
+
+Add a backtesting workspace, trading calendar, JSON backup and restore, CSV export and future import from the TradeLab v1.6 HTML prototype. Future image features include Trade Capture from TradingView and exchange screenshots, automatic form completion, multiple HTF and LTF screenshots, and AI rule recognition. Later services include AI Trade Review, AI Trading Coach, AI Strategy Optimizer, automatic exchange and broker imports, Stripe subscriptions, Free/Pro/Elite plans and an administration dashboard.
