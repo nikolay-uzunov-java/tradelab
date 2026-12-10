@@ -6,6 +6,7 @@
 - Added journal loading with fresh account balance, saved risk and explicit exit selection.
 - Added reusable configuration capture from active trades and drafts, historical strategy warnings and rule matching on version changes.
 - Added revision protection, retry receipts and SQL, real API and Chromium regressions.
+- Fixed a journal replay race on the composite trade ownership key. A repeat with the same digest returns the existing trade and posts the settlement once.
 
 ## Phase 2.4 Balance Ledger
 

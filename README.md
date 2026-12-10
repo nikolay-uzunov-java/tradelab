@@ -123,7 +123,7 @@ Loading fetches the latest actual account balance and keeps the saved risk perce
 
 The journal initializes the trade date to today (UTC), clears actual outcomes and starts fees, commissions and duration at zero. Choose every active exit outcome before recording. The existing journal transaction applies the completed trade to the ledger. Template operations leave trade history and account balances intact.
 
-Run `npm.cmd run test:all` for the template SQL, real Supabase API and browser checks. Hosted application of migration `supabase/migrations/202612100005_trade_templates.sql` requires owner approval. Follow the [hosted template checklist](docs/TESTING.md#approved-hosted-trade-template-smoke-test) after approval.
+Run `npm.cmd run test:all` for the template SQL, real Supabase API and browser checks. Hosted application of `202612100005_trade_templates.sql` and `202612100006_trade_record_retry.sql` requires owner approval. Apply them in that order. Follow the [hosted template checklist](docs/TESTING.md#approved-hosted-trade-template-smoke-test) after approval.
 
 ## GitHub and Vercel integration
 

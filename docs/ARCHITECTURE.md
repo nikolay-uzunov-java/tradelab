@@ -34,7 +34,7 @@ Manual movement RPCs lock one account. Trade operations lock the trade before ac
 
 Templates reuse the journal's risk and target validation, strategy selector, exact decimal parsing and existing recording RPC. The template schema contains only reusable configuration. Creating a template from an active trade extracts an explicit allowlist. Inline save reads the same configuration fields from the new-trade form and leaves the draft in place.
 
-Loading uses one owner-scoped read RPC to retrieve the configuration, referenced strategy version and actual account balance together. Latest account settings are used only for the explicit default-risk action. The loaded input remains independent of the stored template. Version switches retain selections by stable identity and report changed, removed and new rules. The draft must have an explicit outcome on each active target before journal recording; templates never invoke ledger code.
+Loading uses one owner-scoped read RPC to retrieve the configuration, referenced strategy version and actual account balance together. Latest account settings are used only for the explicit default-risk action. The loaded input remains independent of the stored template. Version switches retain selections by stable identity and report changed, removed and new rules. The draft must have an explicit outcome on each active target before journal recording. Template requests leave the ledger untouched. The journal write RPC arbitrates concurrent inserts across every trade uniqueness constraint before validating the existing request digest.
 
 ## Planned boundaries
 
