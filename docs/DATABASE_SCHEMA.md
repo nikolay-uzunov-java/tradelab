@@ -76,3 +76,20 @@ Write RPCs use caller identity and a fixed empty search path. Manual movement re
 For every account, sum signed `amount` values and compare with `trading_accounts.current_balance`. Check the first movement against the opening balance, consecutive sequences, and continuity from each prior `balance_after` to the next `balance_before`. The owner-scoped `account_ledger_summary` RPC returns `ledger_balance` and `reconciled`; Accounts displays a discrepancy. New postings also check the existing chain tail against the cache before writing.
 
 If reconciliation fails, preserve the account and movement history and inspect the first discontinuity and its associated operation and revision in an approved environment. Resolve the cause before posting further movements. Use an explained balance adjustment for a legitimate journal correction after reconciliation. Treat a corrupted chain or cache as a database incident requiring separately approved repair.
+
+## Phase 2.5 Trade Templates
+
+Migration `202612100005_trade_templates.sql` adds these owner-scoped relations.
+
+| Relation | Purpose |
+| --- | --- |
+| `trade_templates` | Name, description, instrument, direction, session, HTF, LTF, USD account, exact strategy version, risk, update revision and timestamp |
+| `trade_template_rules` | Unique selected rule IDs, bound to the template and its exact strategy version through composite owner keys |
+| `trade_template_targets` | Ordered targets with exact allocation and planned RR. One row represents a single target and two rows represent TP1 and TP2 |
+| `trade_template_requests` | Internal request digests and recorded result revisions. Receipts stay until profile deletion so repeated requests cannot recreate deleted templates |
+
+Risk and allocation use `numeric(15,12)`, and planned RR uses `numeric(16,12)`. The transactional write RPC validates unrounded inputs with the journal decimal parser, requires one or two targets, and requires allocations to sum to exactly 100%. Foreign keys enforce account ownership, version ownership and exact rule membership. Stored templates have no link to a source trade, no historical balance, and no actual exit or financial result.
+
+Authenticated users can read their own configuration through RLS, including the security-invoker `trade_template_details` view. The search RPC orders by update time or name with deterministic ID tie-breaking and applies filters before pagination. The load RPC returns latest balance and default risk from the owner account as decimal strings, alongside the exact strategy snapshot and saved risk. It performs no writes.
+
+The definer-only write path `mutate_trade_template` checks `auth.uid()`, uses an empty search path and serializes operations per owner and template. An expected revision protects updates and deletion. An identical request returns its recorded revision. Reusing an identity with different data is rejected. Deletion removes the configuration and its children together. Direct table writes and access to request receipts are unavailable to application roles.

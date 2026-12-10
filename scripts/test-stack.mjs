@@ -204,7 +204,7 @@ async function ready(url, headers = {}, accepted = [200]) {
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['strategies.sql', 'balance_ledger.sql']) {
+  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });

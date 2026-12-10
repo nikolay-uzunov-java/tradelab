@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { templatesPath } from '@/lib/templates';
 import { isStrategyId, strategyNumber, strategyOffset, strategyPath } from '@/lib/strategies';
 import { displayDecimal, exitOutcomes, journalPath, tradePageSize, type TradeDetail } from '@/lib/trades';
 import { requireUser } from '@/lib/supabase/server';
@@ -51,7 +52,10 @@ export default async function ViewTrade({ params, searchParams }: {
           <p>Historical revision {revision}</p><Link href={href}>View current trade</Link>
         </div> : <div className="strategy-toolbar">
           <p className="muted">{trade.deleted_at ? 'Deleted' : 'Active'} · Revision {trade.revision}</p>
-          {!trade.deleted_at && <Link className="button" href={href + '/edit'}>Edit trade</Link>}
+          {!trade.deleted_at && <>
+            <Link className="button" href={href + '/edit'}>Edit trade</Link>
+            <Link href={templatesPath + '/new?trade=' + id}>Save as template</Link>
+          </>}
           <TradeStatus key={trade.revision} id={id} revision={trade.revision}
             requestId={randomUUID()} deleted={Boolean(trade.deleted_at)} />
         </div>}

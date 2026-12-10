@@ -5,8 +5,8 @@
    - **Phase 2.1: Strategy Builder** — strategy management, ordered rules, immutable versions and tenant isolation.
    - **Phase 2.2: Trading Journal** — manual completed-position entries, read-only details, exact strategy-version references, risk, timeframes and partial exits.
    - **Phase 2.3: Trade Management** — editing, reversible deletion, immutable revisions, concurrent edit protection and journal search, filters and sorting.
-   - **Phase 2.4: Balance Ledger** — append-only USD movements, opening balances, deposits, withdrawals, confirmed corrections, trade settlement and account history. Hosted migration and smoke tests await owner approval.
-   - **Phase 2.5: Templates** — named trade presets with current balance refresh.
+   - **Phase 2.4: Balance Ledger** — append-only USD movements, opening balances, deposits, withdrawals, confirmed corrections, trade settlement and account history. Hosted smoke testing completed as reported by the project owner.
+   - **Phase 2.5: Templates** — reusable trade plans, exact strategy version and rule selection, and current balance refresh.
    - **Phase 2.6: Integration Testing** — verify the complete core application locally and against the development Supabase project when approved.
 3. **Analytics and research** — Dashboard metrics, deterministic Strategy Lab, backtesting workspace and trading calendar.
 4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.
