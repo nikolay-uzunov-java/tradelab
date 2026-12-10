@@ -3,13 +3,15 @@ import argparse
 import concurrent.futures
 import subprocess
 import time
+import re
 import uuid
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--psql", default="psql")
-    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--port", type=int)
+    parser.add_argument("--container")
     parser.add_argument("--user", default="postgres")
     parser.add_argument("--database", default="postgres")
     args = parser.parse_args()
@@ -18,6 +20,13 @@ def main():
         "-p", str(args.port), "-U", args.user, "-d", args.database,
         "-v", "ON_ERROR_STOP=1",
     ]
+    if args.container:
+        if not re.fullmatch(r"supabase_db_tradelab-test-[a-f0-9]{16}", args.container):
+            parser.error("Expected an isolated TradeLab test container.")
+        command = ["docker", "exec", "-i", args.container, "psql", "-X", "-w", "-A", "-t",
+                   "-U", args.user, "-d", args.database, "-v", "ON_ERROR_STOP=1"]
+    elif args.port is None:
+        parser.error("--port is required without --container")
     owner = uuid.uuid4()
     strategy = uuid.uuid4()
     marker = f"tradelab-writer-{strategy.hex}"

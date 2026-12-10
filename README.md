@@ -25,6 +25,10 @@ npm.cmd run dev
 
 Open http://localhost:3000. The checks run without Supabase credentials. Authentication requires the configuration below.
 
+## Automated verification
+
+Run `npm.cmd run test:unit` for fast tests or start Docker Desktop and run `npm.cmd run test:all` for migrations, real Supabase API integration and Chromium workflows. The [testing guide](docs/TESTING.md) covers Windows and Linux setup, isolation, CI and failure reports.
+
 ## Supabase integration testing
 
 Use a dedicated development Supabase environment. The two application variables in `.env.local` are:

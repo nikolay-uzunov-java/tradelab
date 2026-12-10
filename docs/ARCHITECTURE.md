@@ -16,6 +16,8 @@ The Strategy Builder uses protected App Router pages and Server Actions. Read RP
 
 Journal pages use the existing protected workspace, user-scoped Supabase client, RLS and Server Actions. Decimal.js previews values and normalizes user inputs. The recording RPC computes authoritative values from those inputs and atomically inserts a position, the fulfilled rule set and ordered exit portions. A stable form UUID and canonical rule-order request digest make retries idempotent and reject a different payload under the same trade ID. Read RPCs return financial numerics as decimal strings. The entry and entire position are treated as one record regardless of exit count. No balance mutation occurs.
 
+The permanent test harness creates a temporary local Supabase stack and runs independent public API and browser sessions against it. Its scoped environment and diagnostic artifact boundaries are documented in [TESTING.md](TESTING.md).
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

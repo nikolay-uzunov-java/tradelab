@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { isStrategyId, strategyPath } from '@/lib/strategies';
 import { displayDecimal, exitOutcomes, journalPath, type TradeDetail } from '@/lib/trades';
 import { requireUser } from '@/lib/supabase/server';
-import { Result } from '../result';
+import { Result, Usd } from '../result';
 
 export default async function ViewTrade({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }>;
@@ -45,10 +45,10 @@ export default async function ViewTrade({ params, searchParams }: {
         <section className="panel form-grid">
           <h2>Risk and result</h2>
           <dl className="journal-metrics">
-            <div><dt>Balance before trade</dt><dd>${trade.balance_before}</dd></div>
+            <div><dt>Balance before trade</dt><dd><Usd value={trade.balance_before} /></dd></div>
             <div><dt>Risk percentage</dt><dd>{displayDecimal(trade.risk_pct)}%</dd></div>
-            <div><dt>Fees</dt><dd>${trade.fees}</dd></div>
-            <div><dt>Commissions</dt><dd>${trade.commissions}</dd></div>
+            <div><dt>Fees</dt><dd><Usd value={trade.fees} /></dd></div>
+            <div><dt>Commissions</dt><dd><Usd value={trade.commissions} /></dd></div>
           </dl>
           <Result metrics={trade} />
         </section>

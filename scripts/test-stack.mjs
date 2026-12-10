@@ -1,0 +1,285 @@
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readFile, realpath, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const mode = process.argv[2];
+if (!['db', 'integration', 'e2e', 'headed', 'all'].includes(mode)) throw new Error('Invalid test suite.');
+const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
+const origin = (port) => 'http://127.0.0.1:' + port;
+const safeEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+  /^(path|pathext|systemroot|windir|comspec|temp|tmp|tmpdir|home|userprofile|appdata|localappdata|programfiles(?:\(x86\))?|programdata|shell|ci|lang|lc_all|xdg_cache_home|playwright_browsers_path)$/i.test(name),
+));
+safeEnv.NEXT_TELEMETRY_DISABLED = '1';
+const cli = join(root, 'node_modules', 'supabase', 'dist', 'supabase.js');
+const next = join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
+const playwright = join(root, 'node_modules', '@playwright', 'test', 'cli.js');
+const project = 'tradelab-test-' + randomUUID().replaceAll('-', '').slice(0, 16);
+const token = randomUUID();
+const network = project + '-loopback';
+let networkCreated = false;
+let workspace;
+let app;
+let active;
+let started = false;
+let interrupted = false;
+const totalStart = performance.now();
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => {
+    interrupted = true;
+    active?.kill();
+  });
+}
+
+function command(program, args, { cwd = root, env = safeEnv, capture = false, input } = {}) {
+  const child = spawn(program, args, {
+    cwd, env, windowsHide: true, stdio: [input ? 'pipe' : 'ignore', capture ? 'pipe' : 'inherit', capture ? 'pipe' : 'inherit'],
+  });
+  active = child;
+  let output = '';
+  if (capture) {
+    child.stdout.setEncoding('utf8').on('data', (text) => { output += text; });
+    child.stderr.resume();
+  }
+  if (input) {
+    child.stdin.on('error', () => {});
+    child.stdin.end(input);
+  }
+  return new Promise((accept, reject) => {
+    child.once('error', reject);
+    child.once('close', (code) => {
+      if (active === child) active = undefined;
+      if (code === 0) accept(output);
+      else reject(new Error(program + ' ' + args[0] + ' exited with status ' + code));
+    });
+  });
+}
+
+function supabase(args, capture = true) {
+  return command(process.execPath, [cli, ...args, '--workdir', workspace], { cwd: workspace, capture });
+}
+
+async function timed(label, task) {
+  if (interrupted) throw new Error('Test run interrupted.');
+  const start = performance.now();
+  console.log(label + '…');
+  try {
+    await task();
+    console.log(label + ' passed (' + ((performance.now() - start) / 1000).toFixed(1) + 's)');
+  } catch (error) {
+    console.error(label + ' failed after ' + ((performance.now() - start) / 1000).toFixed(1) + 's.');
+    throw error;
+  }
+}
+
+async function reserveCheck(port) {
+  const server = createServer();
+  await new Promise((accept, reject) => {
+    server.once('error', () => reject(new Error('Test port ' + port + ' is already in use.')));
+    server.listen(port, '127.0.0.1', () => server.close(accept));
+  });
+}
+
+async function checkWorkspace() {
+  const temp = await realpath(tmpdir());
+  const actual = await realpath(workspace);
+  const local = relative(temp, actual);
+  if (!/^tradelab-test-[A-Za-z0-9_-]+$/.test(local)) throw new Error('Refusing to use a non-temporary workspace.');
+  const marker = JSON.parse(await readFile(join(workspace, 'isolation.json'), 'utf8'));
+  const config = JSON.parse(await readFile(join(workspace, 'supabase', 'config.jsonc'), 'utf8'));
+  if (marker.project !== project || marker.token !== token || config.project_id !== project ||
+      config.api.port !== ports.api || config.db.port !== ports.db || config.local_smtp.port !== ports.mail ||
+      config.db.seed.enabled !== false || config.auth.site_url !== origin(ports.app) || config.remotes) {
+    throw new Error('Refusing to use a stack that does not match the isolation marker.');
+  }
+  const contents = await readdir(join(workspace, 'supabase'));
+  if (contents.some((name) => !['config.jsonc', 'migrations', 'templates', '.temp', '.branches'].includes(name))) {
+    throw new Error('Unexpected files inside the generated Supabase workspace.');
+  }
+  for (const metadata of ['.temp', '.branches']) {
+    const files = await readdir(join(workspace, 'supabase', metadata)).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    if (files.some((name) => /project-ref|linked-project/i.test(name))) throw new Error('Refusing to use a linked project.');
+  }
+}
+
+async function prepare() {
+  const engine = await command('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { capture: true });
+  if (!/^(unix|npipe):\/\/\//.test(engine.trim())) throw new Error('Docker must use a local Unix socket or Windows named pipe.');
+  await command('docker', ['info', '--format', '{{.ServerVersion}}'], { capture: true }).catch(() => {
+    throw new Error('Local Docker is unavailable. Start Docker Desktop with Linux containers and retry.');
+  });
+  for (const port of Object.values(ports)) await reserveCheck(port);
+  workspace = await mkdtemp(join(tmpdir(), 'tradelab-test-'));
+  const dir = join(workspace, 'supabase');
+  await mkdir(dir);
+  await cp(join(root, 'supabase', 'migrations'), join(dir, 'migrations'), { recursive: true });
+  await cp(join(root, 'supabase', 'templates'), join(dir, 'templates'), { recursive: true });
+  const config = {
+    project_id: project,
+    api: { enabled: true, port: ports.api },
+    db: { port: ports.db, shadow_port: ports.shadow, major_version: 17, seed: { enabled: false } },
+    local_smtp: { enabled: true, port: ports.mail },
+    auth: {
+      enabled: true, site_url: origin(ports.app), enable_signup: true, enable_anonymous_sign_ins: false, minimum_password_length: 12,
+      rate_limit: { email_sent: 100, sign_in_sign_ups: 200, token_verifications: 200, token_refresh: 200 },
+      email: {
+        enabled: true, enable_confirmations: true, max_frequency: '1s',
+        secure_password_change: true, require_current_password: true,
+        template: {
+          confirmation: { subject: 'Confirm your TradeLab email', content_path: './supabase/templates/confirmation.html' },
+          recovery: { subject: 'Reset your TradeLab password', content_path: './supabase/templates/recovery.html' },
+        },
+      },
+    },
+  };
+  await writeFile(join(dir, 'config.jsonc'), JSON.stringify(config, null, 2));
+  await writeFile(join(workspace, 'isolation.json'), JSON.stringify({ project, token, ports }), { mode: 0o600 });
+  await checkWorkspace();
+  await supabase(['config', 'validate']);
+  await command('docker', ['network', 'create', '--label', 'tradelab-test=' + project,
+    '--opt', 'com.docker.network.bridge.host_binding_ipv4=127.0.0.1', network], { capture: true });
+  networkCreated = true;
+  started = true;
+  await supabase(['start', '--network-id', network, '-x', 'studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta'])
+    .catch(() => { throw new Error('Supabase CLI could not start the disposable stack. Check Docker resources and image downloads.'); });
+}
+
+async function status() {
+  await checkWorkspace();
+  const values = JSON.parse(await supabase(['status', '-o', 'json']));
+  const loopback = (value, port, protocol) => {
+    const url = new URL(value);
+    if (!['localhost', '127.0.0.1'].includes(url.hostname) || Number(url.port) !== port || url.protocol !== protocol) {
+      throw new Error('Supabase returned an unexpected endpoint; no tests will run.');
+    }
+  };
+  loopback(values.API_URL, ports.api, 'http:');
+  loopback(values.DB_URL, ports.db, 'postgresql:');
+  loopback(values.MAILPIT_URL ?? values.INBUCKET_URL, ports.mail, 'http:');
+  const key = values.PUBLISHABLE_KEY;
+  if (typeof key !== 'string' || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
+    throw new Error('Local Supabase did not return a publishable key.');
+  }
+  for (const [service, internal, port] of [
+    ['db', '5432/tcp', ports.db], ['kong', '8000/tcp', ports.api], ['inbucket', '8025/tcp', ports.mail],
+  ]) {
+    const mapping = await command('docker', ['port', 'supabase_' + service + '_' + project, internal], { capture: true });
+    if (mapping.trim() !== '127.0.0.1:' + port) {
+      throw new Error('The ' + service + ' port is not bound exclusively to the expected loopback endpoint.');
+    }
+  }
+  const headers = { apikey: key };
+  await ready(origin(ports.api) + '/auth/v1/health', headers);
+  await ready(origin(ports.api) + '/rest/v1/profiles?select=id', headers, [200, 401, 403]);
+  await ready(origin(ports.mail) + '/api/v1/messages');
+  return {
+    ...safeEnv, TRADELAB_TEST_MARKER: join(workspace, 'isolation.json'), TRADELAB_TEST_TOKEN: token,
+    NEXT_PUBLIC_SUPABASE_URL: origin(ports.api), NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    TRADELAB_TEST_MAIL: origin(ports.mail), TRADELAB_TEST_APP: origin(ports.app),
+  };
+}
+
+async function ready(url, headers = {}, accepted = [200]) {
+  const end = Date.now() + 45000;
+  while (!interrupted && Date.now() < end) {
+    try {
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(2000), redirect: 'manual' });
+      await response.body?.cancel();
+      if (accepted.includes(response.status)) return;
+    } catch { /* Retry only the fixed loopback endpoint. */ }
+    await delay(250);
+  }
+  throw new Error('A local test service did not become ready on port ' + new URL(url).port + '.');
+}
+
+async function database() {
+  await checkWorkspace();
+  const container = 'supabase_db_' + project;
+  for (const script of ['accounts.sql', 'strategies.sql', 'trades.sql']) {
+    await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
+      input: await readFile(join(root, 'supabase', 'tests', script)),
+    });
+  }
+  const python = process.platform === 'win32' ? 'python' : 'python3';
+  await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
+}
+
+async function browser(env) {
+  const cwd = join(workspace, 'app');
+  await mkdir(cwd);
+  for (const item of ['src', 'package.json', 'tsconfig.json', 'next.config.ts', 'postcss.config.mjs']) {
+    await cp(join(root, item), join(cwd, item), { recursive: true });
+  }
+  await symlink(join(root, 'node_modules'), join(cwd, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+  await timed('Isolated Next.js build', () => command(process.execPath, [next, 'build', '--webpack'], { cwd, env }));
+  app = spawn(process.execPath, [next, 'start', '-H', '127.0.0.1', '-p', String(ports.app)], {
+    cwd, env, windowsHide: true, stdio: 'ignore',
+  });
+  app.on('error', () => {});
+  await ready(origin(ports.app) + '/login');
+  await command(process.execPath, [playwright, 'test', '--project=e2e', ...(mode === 'headed' ? ['--headed'] : [])], { env });
+}
+
+try {
+  if (mode === 'all') {
+    for (const name of ['lint', 'type-check', 'test:unit', 'build']) {
+      const env = {
+        ...safeEnv, NEXT_PUBLIC_SUPABASE_URL: origin(ports.api), NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+      };
+      await timed(name, () => command(process.execPath, [resolve(process.env.npm_execpath), 'run', name], { env }));
+    }
+  }
+  await timed('Disposable Supabase startup', prepare);
+  const env = await status();
+  if (mode === 'db' || mode === 'all') await timed('Database regressions', database);
+  if (mode === 'integration' || mode === 'all') {
+    await timed('Real Supabase API integration', () => command(process.execPath, [playwright, 'test', '--project=integration'], { env }));
+  }
+  if (['e2e', 'headed', 'all'].includes(mode)) await timed('Browser scenarios', () => browser(env));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'Test infrastructure failed.');
+  process.exitCode = 1;
+} finally {
+  if (app && app.exitCode === null) {
+    const exited = new Promise((accept) => app.once('exit', accept));
+    app.kill();
+    await Promise.race([exited, delay(5000, undefined, { ref: false })]);
+  }
+  let canRemove = !started;
+  if (started) {
+    try {
+      await checkWorkspace();
+      await supabase(['stop', '--project-id', project, '--no-backup']);
+      canRemove = true;
+    } catch {
+      console.error('Test stack cleanup failed. Inspect only the generated project ' + project + '.');
+      process.exitCode = 1;
+    }
+  }
+  if (networkCreated && canRemove) {
+    try {
+      await checkWorkspace();
+      const names = await command('docker', ['network', 'ls', '--filter', 'label=tradelab-test=' + project, '--format', '{{.Name}}'], { capture: true });
+      if (names.trim() === network) await command('docker', ['network', 'rm', network], { capture: true });
+      else if (names.trim()) throw new Error('Unexpected labeled Docker network.');
+    } catch {
+      console.error('Test network cleanup failed for ' + network + '.');
+      process.exitCode = 1;
+    }
+  }
+  if (workspace && canRemove) {
+    const temp = await realpath(tmpdir());
+    const local = relative(temp, await realpath(workspace));
+    if (/^tradelab-test-[A-Za-z0-9_-]+$/.test(local)) await rm(workspace, { recursive: true, force: true });
+  }
+  console.log('Elapsed: ' + ((performance.now() - totalStart) / 1000).toFixed(1) + 's.');
+}

@@ -10,6 +10,10 @@ export function decimal(value: string) {
 }
 
 export function roundUsd(value: Decimal.Value) {
-  const rounded = new FinancialDecimal(value).toDecimalPlaces(2);
-  return rounded.isZero() ? '0.00' : rounded.toFixed(2);
+  return roundDecimal(value, 2);
+}
+
+export function roundDecimal(value: Decimal.Value, places: number) {
+  const rounded = new FinancialDecimal(value).toDecimalPlaces(places);
+  return (rounded.isZero() ? new FinancialDecimal(0) : rounded).toFixed(places);
 }

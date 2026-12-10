@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 2.2 automated verification
+
+- Added disposable Supabase Docker integration, Playwright workflows and GitHub Actions checks.
+- Added exact financial reference fixtures and improved formatting of USD and displayed ratios.
+- Documented reproducible test commands and isolation requirements.
+
 ## Phase 2.2 Trading Journal
 
 - Added manual completed-position entry and paginated read-only views.
