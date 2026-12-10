@@ -4,7 +4,7 @@
 2. **Phase 2: Core application**
    - **Phase 2.1: Strategy Builder** — strategy management, ordered rules, immutable versions and tenant isolation.
    - **Phase 2.2: Trading Journal** — manual completed-position entries, read-only details, exact strategy-version references, risk, timeframes and partial exits.
-   - **Phase 2.3: Trade Management** — editing, deletion, history and filters.
+   - **Phase 2.3: Trade Management** — editing, reversible deletion, immutable revisions, concurrent edit protection and journal search, filters and sorting.
    - **Phase 2.4: Balance Ledger** — deposits, withdrawals, settlements and account history.
    - **Phase 2.5: Templates** — named trade presets with current balance refresh.
    - **Phase 2.6: Integration Testing** — verify the complete core application locally and against the development Supabase project when approved.

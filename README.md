@@ -8,6 +8,8 @@ Phase 2.1 adds Strategy Builder. Create and duplicate strategies, maintain order
 
 Phase 2.2 adds manual recording and read-only viewing of completed positions. The journal includes historical strategy versions, fulfilled rules, one or two realized exits, precise financial results and UTC timing. Recording a trade stores a calculated closing balance for reference.
 
+Phase 2.3 adds trade editing, soft deletion and restoration, immutable revision history, and URL-based journal search, filters, sorting and pagination. Editing preserves historical balance and risk unless the user explicitly loads account defaults.
+
 ## Windows development
 
 Use Node.js 22.23.2 and npm 10.9.8. In IntelliJ IDEA, select the Node 22 installation as the project runtime. From PowerShell:
@@ -100,6 +102,10 @@ Manual checklist:
 3. Record one exit at 3R and verify $150 net P&L without costs. Record 50% at 2.5R and 50% at 5.5R with $3.25 total fees and commissions. Verify $200 gross and $196.75 net. Confirm that each entry appears once and the account balance stays $1,000.
 4. Test historical balance overrides, custom instruments and timeframes, custom R and outcome labels, invalid allocations, and matching UTC timestamps and duration. Check that a submitted draft survives a validation failure and an immediate second submit creates no extra row.
 5. Check list and read-only details on desktop and mobile. Edit or archive the strategy and verify the saved trade still shows its original snapshot. Repeat with a second user and confirm neither account can read or attach the other's data.
+
+## Trade Management smoke test
+
+After owner approval, apply `supabase/migrations/202612100003_trade_management.sql` to an approved development project. Check that a pre-existing journal position has revision 1 with its original timestamp and values. With a dedicated test user, edit an existing $150 trade into two 50% take profits at 2.5R and 5.5R with $3.25 total costs. Verify $196.75 current net P&L, the original $150 revision and an unchanged account balance. Repeat an unchanged save, try a stale edit from a second tab, then delete, find under Deleted trades and restore. Verify a combined date and computed-result filter and confirm a second user cannot read the trade or its revisions.
 
 ## GitHub and Vercel integration
 

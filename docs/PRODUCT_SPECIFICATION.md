@@ -22,6 +22,8 @@ Record higher timeframes for market structure and lower timeframes for entry, in
 
 Phase 2.2 records completed positions and provides paginated read-only views. The form supports explicit historical strategy selection, independent fulfilled-rule checkboxes, historical balance override, and one or two exits. A user-supplied outcome label is independent of net P&L. Optional prices are reference inputs. Duration uses normalized days, hours and minutes, with UTC timestamps validated against duration when both are supplied. Trade modification and advanced filters are Phase 2.3. Account balance settlement is Phase 2.4.
 
+Phase 2.3 allows editing all journal inputs, viewing immutable revisions, moving trades to Deleted trades and restoring them. Changes preserve historical balance and risk by default. URL-based search and filters can be combined with sorting and pagination. Computed result filters use net P&L rather than the outcome label. Default future analytics exclude deleted trades.
+
 ## Templates and analytics
 
 Create, update, load and delete named templates. Save account, strategy, selected rules, instrument, direction, timeframes, risk and TP settings. Read the latest account balance when loading. Realized outcome, fees, notes and duration are excluded.
