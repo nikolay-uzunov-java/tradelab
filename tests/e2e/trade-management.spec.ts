@@ -4,8 +4,8 @@ import { confirmResult, expect, fillTrade, signIn, test } from '../support/brows
 
 test('journal editing preserves historical inputs and snapshots across deletion and restoration', async ({ page, owner }) => {
   const account = await createAccount(owner.client);
-  const targetAccount = await createAccount(owner.client, 'Secondary account');
-  expect((await owner.client.from('trading_accounts').update({ current_balance: '5000.00', default_risk_pct: '2' })
+  const targetAccount = await createAccount(owner.client, 'Secondary account', '5000.00');
+  expect((await owner.client.from('trading_accounts').update({ default_risk_pct: '2' })
     .eq('id', targetAccount)).error?.code).toBeUndefined();
   const strategy = await createStrategy(owner.client);
   const targetStrategy = await createStrategy(owner.client, 'Reversal');
@@ -106,5 +106,5 @@ test('journal editing preserves historical inputs and snapshots across deletion 
   await page.getByRole('link', { name: 'Reset filters', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/journal$/);
   expect((await owner.client.from('trading_account_details').select('current_balance')
-    .eq('id', targetAccount).single()).data?.current_balance).toBe('5000.00');
+    .eq('id', targetAccount).single()).data?.current_balance).toBe('5196.75');
 });

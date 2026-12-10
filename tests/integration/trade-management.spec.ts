@@ -85,7 +85,7 @@ test('atomic edits preserve complete snapshots and concurrent edit and delete al
   expect((await other.client.from('trade_revisions').select('revision').eq('trade_id', trade)).data).toEqual([]);
   expect((await owner.client.from('trade_revisions').update({ snapshot: {} }).eq('trade_id', trade)).error?.code).toBe('42501');
   expect((await owner.client.from('trading_account_details').select('current_balance').eq('id', movedAccount).single()).data?.current_balance)
-    .toBe('1000.00');
+    .toBe('1196.75');
 });
 
 test('server search filters before pagination and sorts exact values with stable ties', async () => {

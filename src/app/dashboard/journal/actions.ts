@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormFeedback } from '@/lib/auth-input';
+import { accountsPath } from '@/lib/ledger';
 import { isStrategyId } from '@/lib/strategies';
 import { journalPath, readTrade, type TradeStrategy } from '@/lib/trades';
 import { requireUser } from '@/lib/supabase/server';
@@ -28,6 +29,8 @@ export async function saveTrade(id: string, edit: { revision: number; requestId:
     p_id: id, p_input: input, p_expected: edit.revision, p_request_id: edit.requestId,
   }) : await client.rpc('record_trade', { p_id: id, p_input: input });
   if (error?.code === 'TL004') return { message: 'This trade changed in another tab. Open the latest trade before editing again.' };
+  if (error?.code === '22003') return { message: 'A resulting account balance or trade amount exceeds the supported USD range.' };
+  if (error?.code === 'TL006') return { message: 'The account needs ledger reconciliation before settlement.' };
   if (error?.code === 'TL003') return { message: 'This form was already used. Open a new trade form to record another position.' };
   if (error?.code === '23503' || error?.code === '42501') {
     return { message: 'Check the selected account, strategy version and fulfilled rules.' };
@@ -35,6 +38,7 @@ export async function saveTrade(id: string, edit: { revision: number; requestId:
   if (error || (edit ? typeof data !== 'number' : data !== id)) return { message: 'Could not record this trade. Check the values and try again.' };
 
   revalidatePath(journalPath);
+  revalidatePath(accountsPath);
   redirect(journalPath + '/' + id + (edit ? '?saved=edit' : '?saved=1'));
 }
 
@@ -45,7 +49,26 @@ export async function changeTradeStatus(id: string, expected: number, deleted: b
     p_id: id, p_expected: expected, p_deleted: deleted, p_request_id: requestId,
   });
   if (error?.code === 'TL004') return { message: 'This trade changed in another tab. Reload the trade and try again.' };
+  if (error?.code === '22003') return { message: 'The resulting balance exceeds the supported USD range.' };
+  if (error?.code === 'TL006') return { message: 'The account needs ledger reconciliation before settlement.' };
   if (error || typeof data !== 'number') return { message: 'Trade status could not be changed.' };
   revalidatePath(journalPath);
+  revalidatePath(accountsPath);
   redirect(journalPath + '/' + id + (deleted ? '?saved=deleted' : '?saved=restored'));
+}
+
+export async function settleLegacyTrade(id: string, revision: number, request: string, _state: FormFeedback, form: FormData): Promise<FormFeedback> {
+  const client = await requireUser();
+  if (!isStrategyId(id) || !isStrategyId(request) || form.get('confirmed') !== 'on') {
+    return { message: 'Confirm that this trade’s P&L has not already been included.' };
+  }
+  const { data, error } = await client.rpc('settle_legacy_trade', {
+    p_id: id, p_expected: revision, p_request: request, p_confirmed: true,
+  });
+  if (error?.code === '22003') return { message: 'The resulting balance exceeds the supported USD range.' };
+  if (error?.code === 'TL006') return { message: 'The account needs ledger reconciliation before settlement.' };
+  if (error || data !== id) return { message: 'This trade could not be settled. Reload it to check its current status.' };
+  revalidatePath(journalPath);
+  revalidatePath(accountsPath);
+  redirect(journalPath + '/' + id + '?saved=settled');
 }

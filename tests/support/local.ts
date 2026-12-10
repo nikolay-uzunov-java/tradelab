@@ -64,12 +64,14 @@ export async function provision(label: string) {
 
 export type LocalClient = ReturnType<typeof localClient>;
 
-export async function createAccount(client: LocalClient, name = 'Journal USD account') {
-  const response = await client.from('trading_accounts').insert({
-    name, account_type: 'backtesting', initial_balance: '1000.00', current_balance: '1000.00', default_risk_pct: '5',
-  }).select('id').single();
+export async function createAccount(client: LocalClient, name = 'Journal USD account', opening = '1000.00') {
+  const id = crypto.randomUUID();
+  const response = await client.rpc('create_ledger_account', {
+    p_id: id, p_name: name, p_type: 'backtesting', p_opening: opening, p_risk: '5',
+  });
   expect(response.error?.code).toBeUndefined();
-  return response.data!.id as string;
+  expect(response.data).toBe(id);
+  return id;
 }
 
 export async function createStrategy(client: LocalClient, name = 'Breakout') {

@@ -7,10 +7,11 @@ import { requireUser } from '@/lib/supabase/server';
 import { Result, Usd } from '../result';
 import { Pagination } from '../../strategies/pagination';
 import { TradeStatus } from './trade-status';
+import { LegacySettlement } from './legacy-settlement';
 
 type Revision = { revision: number; operation: 'created' | 'edited' | 'deleted' | 'restored'; recorded_at: string };
 const savedMessages: Record<string, string> = {
-  '1': 'Trade recorded.', edit: 'Trade changes saved.', deleted: 'Trade deleted.', restored: 'Trade restored.',
+  '1': 'Trade recorded.', edit: 'Trade changes saved.', deleted: 'Trade deleted.', restored: 'Trade restored.', settled: 'Legacy trade settled.',
 };
 
 export default async function ViewTrade({ params, searchParams }: {
@@ -74,6 +75,13 @@ export default async function ViewTrade({ params, searchParams }: {
         <section className="panel form-grid">
           <h2>Risk and result</h2>
           <dl className="journal-metrics">
+            {!revision && <>
+              <div><dt>Settlement state</dt><dd>{trade.settlement_enabled ?
+                (trade.deleted_at ? 'Settlement reversed' : 'Settled') : 'Legacy unsettled'}</dd></div>
+              {trade.account_current_balance !== undefined &&
+                <div><dt>Actual current account balance</dt><dd><Usd value={trade.account_current_balance} /></dd></div>}
+              <div><dt>Ledger</dt><dd><Link href={'/dashboard/accounts/' + trade.account_id}>Financial history</Link></dd></div>
+            </>}
             <div><dt>Balance before trade</dt><dd><Usd value={trade.balance_before} /></dd></div>
             <div><dt>Risk percentage</dt><dd>{displayDecimal(trade.risk_pct)}%</dd></div>
             <div><dt>Fees</dt><dd><Usd value={trade.fees} /></dd></div>
@@ -81,6 +89,8 @@ export default async function ViewTrade({ params, searchParams }: {
           </dl>
           <Result metrics={trade} />
         </section>
+        {!revision && !trade.deleted_at && !trade.settlement_enabled &&
+          <LegacySettlement id={id} revision={trade.revision} request={randomUUID()} />}
         <section className="panel form-grid">
           <h2>Exits</h2>
           <ol className="strategy-list">

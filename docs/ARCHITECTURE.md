@@ -2,7 +2,7 @@
 
 ## Phase 1
 
-Next.js App Router, React, strict TypeScript and Tailwind CSS implement the workspace. ESLint and Vitest run independently of the production build. Keep financial input and database decoding in decimal strings and use decimal.js for calculations. The current balance is editable in Phase 1. A transaction ledger will take over balance calculation once deposits, withdrawals and settlements exist.
+Next.js App Router, React, strict TypeScript and Tailwind CSS implement the workspace. ESLint and Vitest run independently of the production build. Keep financial input and database decoding in decimal strings and use decimal.js for calculations. Phase 1 originally allowed direct balance edits. Phase 2.4 replaces that path with an append-only ledger.
 
 Supabase SSR uses a publishable key in browser and server clients. Next.js validates public key format during configuration loading before building the bundle. Sessions use cookies with refresh in the proxy, and the workspace and account operations verify claims on the server. Account Server Actions validate input and use the user's session for database mutations. Row Level Security authorizes ownership. The confirmation page opens without consuming the email token. A same-origin Server Action verifies the token after form submission and redirects locally. Server sessions use HttpOnly and SameSite=Lax cookies, with Secure set for production builds. Browser-side Supabase access is unauthenticated in Phase 1; authenticated operations go through the server.
 
@@ -23,6 +23,12 @@ The permanent test harness creates a temporary local Supabase stack and runs ind
 Create and edit call the same private PostgreSQL preparation function for validation and financial calculations. The edit RPC locks the owner-scoped trade, checks its expected revision, compares normalized typed rows and sorted rule IDs, and replaces the position and children transactionally. Status changes use the same lock and expected revision. Mutation request UUIDs are unique within each trade and detect retries. A successful mutation appends a complete after-state snapshot. The pre-edit state is already represented by the previous immutable revision.
 
 Journal filters are parsed from URL parameters and passed as data to a fixed SQL query with an allowlisted sort. Filtering happens before offset pagination, with deterministic tie-breaking and null ratios last. Active lists exclude soft-deleted trades. A future balance ledger can use trade ID and revision as a stable operation reference. No balance mutation occurs in this phase.
+
+## Phase 2.4
+
+PostgreSQL owns both the authoritative net P&L and its financial posting. An account insert trigger appends the opening entry. An after-row trade trigger participates in the existing trade RPC transaction, so a failed movement rolls back the trade, children and revision. A separate settlement marker preserves the distinction between unposted legacy trades and zero-P&L settled trades. Legacy enrollment locks the trade and verifies its revision and the owner's confirmation.
+
+Manual movement RPCs lock one account. Trade operations lock the trade before acquiring account locks. Transfers acquire both account locks in UUID order using `FOR NO KEY UPDATE`, compatible with foreign-key key-share locks. The ledger appends a sequence under the account lock, updates the balance cache in the same transaction and checks the previous chain tail before posting. Ledger history and reconciliation use caller privileges and RLS. The application uses ordinary authenticated Supabase credentials.
 
 ## Planned boundaries
 

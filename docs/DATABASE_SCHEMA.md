@@ -1,6 +1,6 @@
 # Database schema
 
-The Phase 1 migration runs in a transaction.
+The Phase 1 migration runs in a transaction. The grants and direct balance editing described in that section apply to the historical Phase 1 schema. Phase 2.4 supersedes those write permissions.
 
 | Object | Purpose |
 | --- | --- |
@@ -50,3 +50,29 @@ Migration `202612100003_trade_management.sql` adds `revision`, `updated_at` and 
 `record_trade` and `edit_trade` share validation and exact calculations. An edit or status change takes an owner-scoped row lock and requires the expected revision. Identical normalized edits and repeated requests do not create extra revisions. Conflicting stale operations return `TL004`. Parent, children and snapshot commit together. The original create request digest is retained independently of subsequent edits. Delete and restore only change status and revision metadata. The journal and future default analytics use `deleted_at is null` for active trades. The whole history can be read by the owner even when a trade is deleted.
 
 An explicit TP override equal to its planned RR is represented by the same persisted values as its default. The edit form treats that equality as the default. Distinct TP overrides and all custom realized R values are prefilled. Fees, risk and USD settlement rules stay as documented above.
+
+## Phase 2.4 Balance Ledger
+
+Migration `202612100004_balance_ledger.sql` adds `account_ledger` and `trade_settlements`. Both have RLS and authenticated owner-only reads. Composite foreign keys bind each ledger entry to its owner and account and optionally to its exact trade revision. The revision key is deferred until commit because the trade trigger posts before the existing revision writer finishes. Ordinary clients cannot insert, modify or delete ledger entries or settlement markers. Account name, type and default risk retain column-scoped UPDATE grants. Account inserts and direct balance updates are revoked.
+
+| Ledger field | Meaning |
+| --- | --- |
+| `id`, `user_id`, `account_id` | Stable movement UUID and owner-scoped account identity |
+| `sequence` | Contiguous account-local order assigned while holding the account lock |
+| `movement_type`, `amount` | Signed USD recurrence and movement type. Amount uses `numeric(25,2)` so differences can exceed the balance range |
+| `balance_before`, `balance_after` | Exact `numeric(18,2)` values with at most 16 whole digits, with the after value equal to before plus amount |
+| `recorded_at`, `effective_date` | Posting timestamp and optional business date. History filters by effective date when provided and UTC recording date otherwise |
+| `reason`, `request_id` | Optional reason, required for adjustments, and stable operation identity |
+| `trade_id`, `trade_revision` | Exact affected revision for settlement, correction, transfer, reversal and restoration |
+
+The first chain entry opens at zero and posts the original initial balance. When an existing account's balance differs, migration appends an explicitly typed `migration_adjustment` of current minus initial balance, including negative differences. It preserves current balances and old snapshots without marking existing trades as settled. The `trade_settlements` marker records one enrollment per trade, the exact activation revision, request identity, time and mode. An active legacy trade requires confirmation and a matching revision to enroll. Reusing the same activation request has no additional effect.
+
+The authoritative `net_pnl` comes from the existing PostgreSQL calculation. The opening amount uses USD half-up rounding through the account server action. Manual movements take exact cents. For an active trade, record posts net P&L, edit posts new minus old P&L, a transfer posts minus old and new on their respective accounts, deletion posts minus applied P&L, and restoration posts current P&L. Zero postings skip the ledger entry. Historical trade balance before and calculated after values stay in the trade and its revisions. Fees and commissions are already included in `net_pnl`. External cash flows, migrations, manual adjustments and trading results remain distinct movement types for later analytics.
+
+Write RPCs use caller identity and a fixed empty search path. Manual movement retries are deduplicated per owner/account/request and mismatched payloads are rejected. Trade postings use the existing record and revision idempotency plus a unique trade/revision/movement-type key. Locking serializes cached balances and rejects overdraft withdrawals against committed funds. PostgreSQL numeric bounds reject overflow and abort all related writes.
+
+### Reconciliation
+
+For every account, sum signed `amount` values and compare with `trading_accounts.current_balance`. Check the first movement against the opening balance, consecutive sequences, and continuity from each prior `balance_after` to the next `balance_before`. The owner-scoped `account_ledger_summary` RPC returns `ledger_balance` and `reconciled`; Accounts displays a discrepancy. New postings also check the existing chain tail against the cache before writing.
+
+If reconciliation fails, preserve the account and movement history and inspect the first discontinuity and its associated operation and revision in an approved environment. Resolve the cause before posting further movements. Use an explained balance adjustment for a legitimate journal correction after reconciliation. Treat a corrupted chain or cache as a database incident requiring separately approved repair.

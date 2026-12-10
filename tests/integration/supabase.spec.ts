@@ -76,7 +76,7 @@ test('ordinary clients isolate accounts, strategies, trades and mutation RPCs', 
   expect((await owner.client.rpc('trade_detail', { p_id: rejected })).data).toBeNull();
   expect((await owner.client.from('trade_exits').select('position').eq('trade_id', rejected)).data).toEqual([]);
   expect((await owner.client.from('trading_account_details').select('current_balance').eq('id', account).single()).data?.current_balance)
-    .toBe('1000.00');
+    .toBe('1150.00');
 });
 
 test('strategy versions survive concurrent publication, duplication and archival', async () => {

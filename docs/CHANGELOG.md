@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 2.4 Balance Ledger
+
+- Added opening balances, deposits, withdrawals, confirmed corrections and a filtered account ledger.
+- Added atomic settlement, P&L delta corrections, account transfers, deletion reversals and restoration postings.
+- Preserved existing balances with explicit migration adjustments and left older trades unsettled until owner confirmation.
+- Added reconciliation, restricted balance writes and tested retries, concurrent posting and migration upgrades with disposable databases.
+
 ## Phase 2.3 Trade Management
 
 - Added complete trade editing, reversible deletion, read-only revisions and stale-edit protection.

@@ -91,7 +91,7 @@ Run `supabase/tests/accounts.sql` and `supabase/tests/strategies.sql` as a datab
 
 For manual integration, create a strategy with two rules. Reorder and change one, remove the other, add a new rule, and save. Inspect both versions and save an unchanged edit. Check concurrent edits from two tabs, then duplicate, archive and restore the strategy. Repeat with a second user and confirm neither user can see or change the other's strategies. Brevo ticket #5722478 remains open as a production email-security requirement.
 
-## Trading Journal integration
+## Trading Journal integration before the ledger
 
 In an isolated local stack apply `supabase/migrations/202612100002_trading_journal.sql` after the Phase 1 and Strategy Builder migrations. Run `supabase/tests/trades.sql` as a database administrator only on the disposable database. The test rolls back its fixtures. Use the existing application environment variables. Applying migrations to a hosted project requires owner approval.
 
@@ -103,9 +103,17 @@ Manual checklist:
 4. Test historical balance overrides, custom instruments and timeframes, custom R and outcome labels, invalid allocations, and matching UTC timestamps and duration. Check that a submitted draft survives a validation failure and an immediate second submit creates no extra row.
 5. Check list and read-only details on desktop and mobile. Edit or archive the strategy and verify the saved trade still shows its original snapshot. Repeat with a second user and confirm neither account can read or attach the other's data.
 
-## Trade Management smoke test
+## Trade Management smoke test before the ledger
 
 After owner approval, apply `supabase/migrations/202612100003_trade_management.sql` to an approved development project. Check that a pre-existing journal position has revision 1 with its original timestamp and values. With a dedicated test user, edit an existing $150 trade into two 50% take profits at 2.5R and 5.5R with $3.25 total costs. Verify $196.75 current net P&L, the original $150 revision and an unchanged account balance. Repeat an unchanged save, try a stale edit from a second tab, then delete, find under Deleted trades and restore. Verify a combined date and computed-result filter and confirm a second user cannot read the trade or its revisions.
+
+## Balance Ledger
+
+Accounts shows opening and current USD balances, totals for deposits and withdrawals, net settled trading P&L, and separate migration and balance adjustments. Open **Financial history** for movements, date and type filters, and links to the related trade revisions. Deposits, withdrawals and adjustments are journal entries. Account settings allow changes to the name, type and default risk.
+
+Migration `supabase/migrations/202612100004_balance_ledger.sql` preserves existing initial and current balances. Older trades remain legacy unsettled. Select **Settle legacy trade** on an active trade only after confirming its P&L was never included in the balance. New trades settle automatically. Their historical account snapshots are independent of the current balance.
+
+Run `npm.cmd run test:all` for the isolated migration upgrade, SQL, real Supabase API and browser checks. Hosted application of the migration requires owner approval. After approval, the [hosted smoke checklist](docs/TESTING.md#approved-hosted-balance-ledger-smoke-test) covers the stored balance and legacy settlement separately.
 
 ## GitHub and Vercel integration
 
