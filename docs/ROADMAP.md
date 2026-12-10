@@ -1,7 +1,15 @@
 # Roadmap
 
-1. **Local SaaS foundation** — App Router, Supabase Auth with confirmation and password management, profiles, USD accounts, responsive shell, empty dashboard and tests.
-2. **Journal and strategy foundation** — Versioned Strategy Builder, trade entry and history, partial exits, timeframes, templates, balance ledger and finance tests.
+1. **Phase 1: Local SaaS foundation** — App Router, Supabase Auth with confirmation and password management, profiles, USD accounts, responsive shell and tests.
+2. **Phase 2: Core application**
+   - **Phase 2.1: Strategy Builder** — strategy management, ordered rules, immutable versions and tenant isolation.
+   - **Phase 2.2: Trading Journal** — manual entries, exact strategy-version references, risk, timeframes and partial exits.
+   - **Phase 2.3: Trade Management** — editing, deletion, history and filters.
+   - **Phase 2.4: Balance Ledger** — deposits, withdrawals, settlements and account history.
+   - **Phase 2.5: Templates** — named trade presets with current balance refresh.
+   - **Phase 2.6: Integration Testing** — verify the complete core application locally and against the development Supabase project when approved.
 3. **Analytics and research** — Dashboard metrics, deterministic Strategy Lab, backtesting workspace and trading calendar.
 4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.
+
+The owner has deferred public hosting until the core product is developed and tested locally. Brevo support ticket #5722478 remains an outstanding production email-security requirement.

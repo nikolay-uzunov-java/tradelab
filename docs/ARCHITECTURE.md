@@ -8,6 +8,10 @@ Supabase SSR uses a publishable key in browser and server clients. Next.js valid
 
 Recovery uses a Supabase recovery token submitted with the new password in a Server Action. Opening the link performs no Auth mutation. The action confirms a recovery session was issued for the verified user, updates the password with a request-scoped client and revokes refresh sessions. Authenticated password changes confirm the current server identity and reauthenticate with the current password in a separate request-scoped client. Recovery and reauthentication sessions never enter the application cookie store. One-time email links use fixed application paths. The Auth Site URL determines the email link origin.
 
+## Phase 2.1
+
+The Strategy Builder uses protected App Router pages and Server Actions. Read RPCs run with caller privileges and return paged summaries or one complete version with its ordered rules. Write RPCs use a fixed empty search path and resolve the owner from the caller's Auth context. They are the only application write path. Creating and duplicating allocate a stable target UUID before submission so a retry can reuse the same target. Editing locks the strategy row, compares normalized definitions, checks the expected version and commits changes as one transaction. Archive and restore change only the strategy status and modification time. The editor warns before leaving a dirty form through a link or full-page unload.
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 2.1 Strategy Builder
+
+- Added strategy creation, view, editing, duplication, archive, restore and version history.
+- Added accessible rule editing and reordering, tenant-secured transactional publication and automated regression tests.
+- Split Phase 2 into six milestones and documented deferred public hosting and the outstanding Brevo ticket.
+
 ## Phase 1 integration hardening
 
 - Added accessible password visibility, confirmation and pending feedback.

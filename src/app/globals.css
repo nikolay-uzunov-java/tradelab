@@ -53,3 +53,14 @@ button:disabled { opacity: .6; cursor: default; }
   .nav a { font-size: .88rem; }
 }
 .password-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
+
+.strategy-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.strategy-toolbar [aria-current=page] { border-color: var(--accent); color: var(--accent); }
+.strategy-list { display: grid; gap: .75rem; }
+.strategy-toolbar + .strategy-list, .strategy-toolbar + .empty { margin-top: 1rem; }
+.strategy-detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: .85rem; }
+.strategy-editor { max-width: 54rem; }
+.strategy-editor textarea { width: 100%; background: var(--background); color: var(--text); border: 1px solid var(--border); border-radius: .5rem; padding: .58rem .7rem; }
+.strategy-rule { border: 1px solid var(--border); border-radius: .65rem; padding: .8rem; }
+.strategy-rule legend { margin-bottom: .55rem; font-weight: 650; }
+@media (max-width: 900px) { .strategy-detail { grid-template-columns: minmax(0, 1fr); } }

@@ -1,6 +1,5 @@
 export const plannedSections = {
   journal: 'Trade Journal',
-  strategies: 'Strategy Builder',
   'strategy-lab': 'Strategy Lab',
   backtesting: 'Backtesting',
   calendar: 'Calendar',
@@ -10,7 +9,7 @@ export const plannedSections = {
 export const navigation = [
   ['', 'Overview'],
   ['journal', plannedSections.journal],
-  ['strategies', plannedSections.strategies],
+  ['strategies', 'Strategy Builder'],
   ['strategy-lab', plannedSections['strategy-lab']],
   ['backtesting', plannedSections.backtesting],
   ['calendar', plannedSections.calendar],
