@@ -4,6 +4,8 @@ Trading Journal & Strategy Optimization Platform.
 
 Phase 1 provides an authenticated workspace for creating and editing USD trading accounts, plus an empty overview.
 
+Phase 2.1 adds Strategy Builder. Create and duplicate strategies, maintain ordered rules, inspect historical versions, and archive or restore strategies. New users begin with an empty list. Public hosting is deferred until the core product is developed and tested locally.
+
 ## Windows development
 
 Use Node.js 22.23.2 and npm 10.9.8. In IntelliJ IDEA, select the Node 22 installation as the project runtime. From PowerShell:
@@ -72,6 +74,14 @@ An observed Supabase SMTP egress address may change. Confirm the provider's egre
 ### Owner-reported hosted verification
 
 The project owner verified the local Next.js app against hosted Supabase, including the migration, registration, authenticated dashboard, Brevo SMTP after authorization, account creation and editing, automatic current balance initialization, decimal persistence, multiple accounts and persistence across sign-out and sign-in. The owner also confirmed RLS on both tables, all four policies, and two-way cross-user SELECT and UPDATE isolation including reads through the security-invoker view.
+
+## Strategy Builder integration
+
+Apply `supabase/migrations/202612100001_strategy_builder.sql` after the Phase 1 migration in an isolated Supabase database. The local Supabase CLI applies pending migrations on a fresh stack. For an existing isolated local stack, run `supabase migration up --local` from the repository root. Applying this migration to the hosted development project requires owner approval. The existing public Supabase environment variables are sufficient.
+
+Run `supabase/tests/accounts.sql` and `supabase/tests/strategies.sql` as a database administrator on a disposable database. Run `python supabase/tests/strategy_concurrency.py --port <local-port> --user <local-admin> --database <local-db>` with local PostgreSQL connection credentials and `psql` on PATH. The concurrency test uses separate sessions on loopback.
+
+For manual integration, create a strategy with two rules. Reorder and change one, remove the other, add a new rule, and save. Inspect both versions and save an unchanged edit. Check concurrent edits from two tabs, then duplicate, archive and restore the strategy. Repeat with a second user and confirm neither user can see or change the other's strategies. Brevo ticket #5722478 remains open as a production email-security requirement.
 
 ## GitHub and Vercel integration
 

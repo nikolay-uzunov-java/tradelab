@@ -10,6 +10,8 @@ Users can create multiple Personal, Demo, Backtesting and Prop Firm accounts in 
 
 Users can create unlimited strategies and entry rules with names and descriptions. Each trade independently selects the rules it fulfilled. Immutable versions preserve the strategy and rule definitions applicable to historical trades.
 
+Phase 2.1 supports creating, viewing, editing, duplicating, archiving and restoring strategies with history and active/archived filters. Rules contain a name, optional description, stable identity and display order. There are no generated strategies or rules, weights, categories or mandatory rules. Future trades can select any subset, including zero and all rules. Exact combinations use stable identities as a set, independent of display order.
+
 ## Trading journal
 
 Manual entries capture account, instrument, strategy, direction (Long or Short), selected rules, balance before trade, risk percentage and monetary risk, planned RR, realized R, outcome (Win, Loss, Break Even or custom), session, optional entry/stop-loss/take-profit prices, fees and commissions, and notes. Support edit, deletion, history and filters.
