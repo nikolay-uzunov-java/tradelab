@@ -1,5 +1,17 @@
 # Changelog
 
+## Phase 2.2 automated verification
+
+- Added disposable Supabase Docker integration, Playwright workflows and GitHub Actions checks.
+- Added exact financial reference fixtures and improved formatting of USD and displayed ratios.
+- Documented reproducible test commands and isolation requirements.
+
+## Phase 2.2 Trading Journal
+
+- Added manual completed-position entry and paginated read-only views.
+- Added exact historical strategy and rule references, one or two realized exits, and USD and R results computed transactionally.
+- Added database and unit regressions for allocation, decimal precision, idempotency, rollbacks and tenant isolation.
+
 ## Phase 2.1 Strategy Builder
 
 - Added strategy creation, view, editing, duplication, archive, restore and version history.

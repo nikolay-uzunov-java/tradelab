@@ -64,3 +64,15 @@ button:disabled { opacity: .6; cursor: default; }
 .strategy-rule { border: 1px solid var(--border); border-radius: .65rem; padding: .8rem; }
 .strategy-rule legend { margin-bottom: .55rem; font-weight: 650; }
 @media (max-width: 900px) { .strategy-detail { grid-template-columns: minmax(0, 1fr); } }
+
+.journal-fields, .journal-metrics { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.journal-metrics dt { color: var(--muted); font-size: .9rem; }
+.journal-metrics dd { overflow-wrap: anywhere; }
+.journal-list-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; }
+.journal-list-item > div { min-width: 0; }
+fieldset.panel > legend { font-weight: 650; padding-inline: .35rem; }
+form textarea { width: 100%; background: var(--background); color: var(--text); border: 1px solid var(--border); border-radius: .5rem; padding: .58rem .7rem; }
+.form-grid .journal-rule { display: flex; align-items: flex-start; gap: .6rem; }
+.journal-rule input { margin-top: .2rem; width: auto; accent-color: var(--accent); }
+.journal-positive { color: var(--positive); }
+.journal-negative { color: var(--negative); }
