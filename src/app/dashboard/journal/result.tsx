@@ -23,7 +23,7 @@ export function Result({ metrics }: { metrics: {
         <div><dt>Percentage return</dt><dd><Ratio value={metrics.return_pct} unit="%" /></dd></div>
         <div><dt>Calculated balance after trade</dt><dd><Usd value={metrics.balance_after} /></dd></div>
       </dl>
-      <p className="muted">Calculated balance only. Recording a trade does not settle it or change the account balance.</p>
+      <p className="muted">Calculated from the historical balance and risk. Only net P&amp;L affects the account ledger when a trade is settled.</p>
     </>
   );
 }

@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { startTransition, useActionState, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { decimal } from '@/lib/finance';
 import { Feedback, useSubmitGuard } from '@/app/form-feedback';
 import { calculateTrade, displayDecimal, journalPath, type ExitDraft, type TradeDetail, type TradeOptions, type TradeStrategy } from '@/lib/trades';
 import { loadTradeStrategy, saveTrade } from '../actions';
-import { Result } from '../result';
+import { Money, Result, Usd } from '../result';
 import { ExitFields } from './exit-fields';
 
 const firstExit: ExitDraft = { allocation_pct: '50', planned_rr: '2', outcome: 'tp', actual_r: '', take_profit_price: '' };
@@ -64,11 +65,12 @@ export function TradeForm({ id, today, options, edit }: {
       take_profit_price: exit.take_profit_price ?? '',
     };
   }));
+  const account = options.accounts.find((item) => item.id === fields.account_id);
   const active = count === 1 ? [{ ...targets[0], allocation_pct: '100' }] : targets;
 
   function loadAccountDefaults(accountId: string) {
     const account = options.accounts.find((item) => item.id === accountId);
-    setBalance(account?.current_balance ?? '');
+    setBalance(account && !account.current_balance.startsWith('-') ? account.current_balance : '');
     setRiskPct(account ? displayDecimal(account.default_risk_pct) : '');
   }
 
@@ -204,6 +206,9 @@ export function TradeForm({ id, today, options, edit }: {
         <legend>Risk and costs</legend>
                 <p className="muted">{edit ? 'Historical balance and risk are preserved when you change accounts.' :
           'The account supplies defaults. Enter the balance and risk that applied when this trade was taken.'}</p>
+        {account && <p>Actual current account balance <Usd value={account.current_balance} /></p>}
+        {account?.current_balance.startsWith('-') &&
+          <p className="muted">Enter a nonnegative historical balance to calculate risk for this trade.</p>}
         {edit && <button type="button" className="secondary" disabled={!fields.account_id} onClick={() => {
           loadAccountDefaults(fields.account_id);
           setDirty(true);
@@ -229,7 +234,15 @@ export function TradeForm({ id, today, options, edit }: {
       </fieldset>
       <section className="panel form-grid" aria-labelledby="journal-preview">
         <h2 id="journal-preview">Result preview</h2>
-        {metrics ? <Result metrics={metrics} /> : <p className="muted">{financialMessage}</p>}
+        {metrics ? <>
+          <Result metrics={metrics} />
+          {edit && !trade?.settlement_enabled ? <p>Expected ledger effect: none until you explicitly settle this legacy trade.</p> :
+            edit && trade && trade.account_id !== fields.account_id ? <p>Expected ledger effect on save:
+              <Money value={decimal(trade.net_pnl).negated().toFixed(2)} /> on the original account and{' '}
+              <Money value={metrics.net_pnl} /> on the destination account.</p> :
+              <p>Expected ledger effect on save: <Money value={edit && trade
+                ? decimal(metrics.net_pnl).minus(trade.net_pnl).toFixed(2) : metrics.net_pnl} />.</p>}
+        </> : <p className="muted">{financialMessage}</p>}
       </section>
       <fieldset className="panel form-grid" disabled={pending}>
         <legend>Timeframes and duration</legend>

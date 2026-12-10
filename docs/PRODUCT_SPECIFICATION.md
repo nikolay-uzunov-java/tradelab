@@ -6,7 +6,7 @@ Phase 1 includes email registration and confirmation, sign-in and sign-out, pass
 
 ## Accounts and strategies
 
-Users can create multiple Personal, Demo, Backtesting and Prop Firm accounts in USD with initial and current balances and default risk. Later account functionality adds deposits, withdrawals and account-specific statistics.
+Users can create multiple Personal, Demo, Backtesting and Prop Firm accounts in USD with initial and current balances and default risk. Phase 2.4 adds deposits, withdrawals, confirmed balance adjustments with a reason, and paginated financial history with date and movement-type filters. Opening and current balances are read-only after account creation. Withdrawals cannot exceed the positive available balance. Valid trade losses and corrections can leave a negative balance. These entries are journal records and involve no transfer of money.
 
 Users can create unlimited strategies and entry rules with names and descriptions. Each trade independently selects the rules it fulfilled. Immutable versions preserve the strategy and rule definitions applicable to historical trades.
 
@@ -23,6 +23,12 @@ Record higher timeframes for market structure and lower timeframes for entry, in
 Phase 2.2 records completed positions and provides paginated read-only views. The form supports explicit historical strategy selection, independent fulfilled-rule checkboxes, historical balance override, and one or two exits. A user-supplied outcome label is independent of net P&L. Optional prices are reference inputs. Duration uses normalized days, hours and minutes, with UTC timestamps validated against duration when both are supplied. Trade modification and advanced filters are Phase 2.3. Account balance settlement is Phase 2.4.
 
 Phase 2.3 allows editing all journal inputs, viewing immutable revisions, moving trades to Deleted trades and restoring them. Changes preserve historical balance and risk by default. URL-based search and filters can be combined with sorting and pagination. Computed result filters use net P&L rather than the outcome label. Default future analytics exclude deleted trades.
+
+## Account settlement
+
+A newly recorded trade posts its authoritative net P&L to the selected account. A settled edit posts the difference, or reverses the previous settlement and posts the full new result when changing accounts. Deletion reverses the settled result. Restoration reapplies it. Zero P&L and non-financial edits produce no movement. Historical trade balances are independent of actual current and ledger balances. The form previews the expected financial effect and requires nonnegative historical risk inputs even if the current account balance is negative.
+
+The migration preserves existing account balances and labels the difference between initial and current balance as a migration adjustment. Existing trades remain financially inactive until the owner explicitly confirms that an active trade's P&L has never been reflected in the account. Past revisions retain the original trade metrics.
 
 ## Templates and analytics
 

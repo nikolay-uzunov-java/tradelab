@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRisk, readAccount } from './accounts';
+import { formatRisk, readAccountSettings, readOpeningBalance } from './accounts';
 
 function form(values: Record<string, string> = {}) {
   const data = new FormData();
@@ -10,20 +10,21 @@ function form(values: Record<string, string> = {}) {
   return data;
 }
 
+const readAccount = (data: FormData) => ({ ...readAccountSettings(data), initial_balance: readOpeningBalance(data) });
+
 describe('account inputs', () => {
   it('rounds balances and preserves default risk and currency-independent input', () => {
     expect(readAccount(form())).toEqual({
       name: 'Main', account_type: 'prop_firm', initial_balance: '100199.95',
-      current_balance: '100199.95', default_risk_pct: '0.123456789012',
+      default_risk_pct: '0.123456789012',
     });
   });
-  it('supports negative current balances and the 100% risk boundary', () => {
-    expect(readAccount(form({ current_balance: '-5.005', default_risk_pct: '100' }))).toMatchObject({
-      current_balance: '-5.01', default_risk_pct: '100',
-    });
+  it('supports the 100% risk boundary and ignores submitted balance fields during edits', () => {
+    expect(readAccountSettings(form({ initial_balance: '-5', current_balance: '-5.005', default_risk_pct: '100' })))
+      .toEqual({ name: 'Main', account_type: 'prop_firm', default_risk_pct: '100' });
   });
-  it('requires an explicit current balance when editing', () => {
-    expect(() => readAccount(form({ current_balance: '' }), true)).toThrow();
+  it('requires an opening balance for creation', () => {
+    expect(() => readOpeningBalance(form({ initial_balance: '' }))).toThrow();
   });
 
   it('rejects file uploads in account text fields', () => {

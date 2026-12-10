@@ -1,4 +1,4 @@
-"""Run against a disposable PostgreSQL instance listening on loopback."""
+"""Test strategy publication and ledger posting in a disposable PostgreSQL instance."""
 import argparse
 import concurrent.futures
 import subprocess
@@ -77,6 +77,48 @@ def main():
         """)
         assert assertion.stdout.strip() == "t", assertion.stdout
         print("Concurrent publication serialized. The stale writer was rejected and both snapshots survived.")
+
+        if args.container:
+            account = uuid.uuid4()
+            request = uuid.uuid4()
+            duplicate = uuid.uuid4()
+            query(f"{role} select public.create_ledger_account('{account}', 'Race account', 'demo', '100', '5');")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                withdrawal = pool.submit(query, f"""
+                    set application_name = '{marker}';
+                    {role}
+                    begin;
+                    select public.record_account_movement('{account}', '{request}', 'withdrawal', '80');
+                    select pg_sleep(6);
+                    commit;
+                """)
+                await_condition(f"""
+                    select exists (select 1 from pg_stat_activity
+                    where application_name = '{marker}' and wait_event = 'PgSleep');
+                """)
+                competitor = pool.submit(query, f"""
+                    set application_name = '{marker}-second';
+                    {role}
+                    select public.record_account_movement('{account}', '{duplicate}', 'withdrawal', '80');
+                """, check=False)
+                await_condition(f"""
+                    select exists (select 1 from pg_stat_activity a
+                    join pg_stat_activity b on b.pid = any(pg_blocking_pids(a.pid))
+                    where a.application_name = '{marker}-second' and b.application_name = '{marker}');
+                """)
+                withdrawal.result()
+                rejected = competitor.result()
+                assert rejected.returncode != 0 and "Insufficient funds for withdrawal" in rejected.stderr, rejected.stderr
+            query(f"{role} select public.record_account_movement('{account}', '{request}', 'withdrawal', '80');")
+            assertion = query(f"""
+                select array_agg(balance_after order by sequence) = array[100.00,20.00]
+                    and sum(amount) = a.current_balance
+                from public.account_ledger l
+                join public.trading_accounts a on (a.user_id, a.id) = (l.user_id, l.account_id)
+                where a.id = '{account}' group by a.current_balance;
+            """)
+            assert assertion.stdout.strip() == "t", assertion.stdout
+            print("Concurrent withdrawals serialized. PostgreSQL observed the competing lock, rejected the overdraft and preserved the ledger total.")
     finally:
         query(f"delete from auth.users where id = '{owner}';")
 

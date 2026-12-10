@@ -17,16 +17,18 @@ test('accounts persist exact values and stay isolated by user', async ({ page, b
     await expect(panel(name)).toBeVisible();
   }
   const personal = panel('Personal USD');
-  await expect(personal.getByLabel('Initial balance (USD)')).toHaveValue('100199.95');
-  await expect(personal.getByLabel('Current balance (USD)')).toHaveValue('100199.95');
+  await expect(personal.getByText('$100,199.95', { exact: true })).toHaveCount(2);
+  await personal.getByText('Edit account settings').click();
   await expect(personal.getByLabel('Default risk (%)')).toHaveValue('2.5');
-  await personal.getByLabel('Current balance (USD)').fill('100200.15');
+  await personal.getByLabel('Default risk (%)').fill('2.25');
   await personal.getByRole('button', { name: 'Save changes' }).click();
   await expect(personal.getByText('Changes saved.')).toBeVisible();
   await signOut(page);
   await signIn(page, owner.credentials);
   await page.goto('/dashboard/accounts');
-  await expect(personal.getByLabel('Current balance (USD)')).toHaveValue('100200.15');
+  await personal.getByText('Edit account settings').click();
+  await expect(personal.getByLabel('Default risk (%)')).toHaveValue('2.25');
+  await expect(personal.getByText('$100,199.95', { exact: true })).toHaveCount(2);
   await expect(panel('Demo USD')).toBeVisible();
 
   const other = await provision('browser-accounts-other');
@@ -142,7 +144,7 @@ test('journal finance matrix agrees in preview, saved details and PostgREST', as
   await page.reload();
   await confirmResult(page, financialCases.at(-1)!.display);
   const persisted = await owner.client.from('trading_account_details').select('current_balance').eq('id', account).single();
-  expect(persisted.data?.current_balance).toBe('1000.00');
+  expect(persisted.data?.current_balance).toBe('2110.02');
   const rows = await owner.client.from('trades').select('id');
   expect(rows.data).toHaveLength(financialCases.length);
 });

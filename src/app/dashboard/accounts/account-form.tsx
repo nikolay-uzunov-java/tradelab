@@ -5,8 +5,8 @@ import { Feedback, SubmitButton, useSubmitGuard } from '@/app/form-feedback';
 import { accountTypes, formatRisk, type Account } from '@/lib/accounts';
 import { saveAccount } from './actions';
 
-export function AccountForm({ account }: { account?: Account }) {
-  const [state, action, pending] = useActionState(saveAccount.bind(null, account?.id ?? null), { message: '' });
+export function AccountForm({ account, requestId }: { account?: Account; requestId: string }) {
+  const [state, action, pending] = useActionState(saveAccount.bind(null, account?.id ?? null, requestId), { message: '' });
   const guard = useSubmitGuard(pending);
   const values = state.values ?? account;
 
@@ -18,13 +18,9 @@ export function AccountForm({ account }: { account?: Account }) {
           {Object.entries(accountTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
-      <label>Initial balance (USD)
-        <input name="initial_balance" defaultValue={values?.initial_balance} inputMode="decimal" maxLength={40} required />
-      </label>
-      <label>Current balance (USD)
-        <input name="current_balance" defaultValue={values?.current_balance} inputMode="decimal" maxLength={40}
-          placeholder={account ? undefined : 'Defaults to initial balance'} required={Boolean(account)} />
-      </label>
+      {!account && <label>Initial balance (USD)
+        <input name="initial_balance" defaultValue={state.values?.initial_balance} inputMode="decimal" maxLength={40} required />
+      </label>}
       <label>Default risk (%)
         <input name="default_risk_pct" defaultValue={formatRisk(values?.default_risk_pct ?? '1')} inputMode="decimal" maxLength={40} required />
       </label>

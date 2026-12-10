@@ -184,6 +184,8 @@ type TradeMetrics = ReturnType<typeof calculateTrade>['metrics'];
 export type TradeDetail = Omit<TradeInput, 'exits' | 'rule_ids'> & TradeSummary & TradeMetrics & {
   revision: number;
   deleted_at: string | null;
+  settlement_enabled?: boolean;
+  account_current_balance?: string;
   rules: Rule[];
   exits: (Omit<ExitDraft, 'actual_r' | 'take_profit_price'> & {
     position: number; realized_r: string; take_profit_price: string | null;
