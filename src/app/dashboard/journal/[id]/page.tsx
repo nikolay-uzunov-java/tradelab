@@ -1,30 +1,59 @@
+import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { isStrategyId, strategyPath } from '@/lib/strategies';
-import { displayDecimal, exitOutcomes, journalPath, type TradeDetail } from '@/lib/trades';
+import { isStrategyId, strategyNumber, strategyOffset, strategyPath } from '@/lib/strategies';
+import { displayDecimal, exitOutcomes, journalPath, tradePageSize, type TradeDetail } from '@/lib/trades';
 import { requireUser } from '@/lib/supabase/server';
 import { Result, Usd } from '../result';
+import { Pagination } from '../../strategies/pagination';
+import { TradeStatus } from './trade-status';
+
+type Revision = { revision: number; operation: 'created' | 'edited' | 'deleted' | 'restored'; recorded_at: string };
+const savedMessages: Record<string, string> = {
+  '1': 'Trade recorded.', edit: 'Trade changes saved.', deleted: 'Trade deleted.', restored: 'Trade restored.',
+};
 
 export default async function ViewTrade({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; revision?: string; historyPage?: string }>;
 }) {
   const client = await requireUser();
   const { id } = await params;
   if (!isStrategyId(id)) notFound();
-  const { data, error } = await client.rpc('trade_detail', { p_id: id });
-  if (error) return <p role="alert">The trade could not be loaded. Try again.</p>;
-  const trade = data as TradeDetail | null;
+  const query = await searchParams;
+  const revision = strategyNumber(query.revision);
+  if (query.revision !== undefined && !revision) notFound();
+  const { page, offset } = strategyOffset(query.historyPage);
+  const historyRequest = client.from('trade_revisions').select('revision,operation,recorded_at').eq('trade_id', id)
+    .order('revision', { ascending: false }).range(offset, offset + tradePageSize);
+  const detailRequest = revision
+    ? client.from('trade_revisions').select('snapshot').eq('trade_id', id).eq('revision', revision).maybeSingle()
+    : client.rpc('trade_detail', { p_id: id });
+  const [detail, history] = await Promise.all([detailRequest, historyRequest]);
+  if (detail.error) return <p role="alert">The trade could not be loaded. Try again.</p>;
+  const trade = (revision ? detail.data?.snapshot : detail.data) as TradeDetail | null;
   if (!trade) notFound();
+
+  const href = journalPath + '/' + id;
+  const saved = query.saved && Object.hasOwn(savedMessages, query.saved) ? savedMessages[query.saved] : null;
+  const revisions = (history.data ?? []) as Revision[];
 
   return (
     <>
-      <Link href={journalPath}>All trades</Link>
+      <Link href={trade.deleted_at && !revision ? journalPath + '?state=deleted' : journalPath}>All trades</Link>
       <header className="page-heading mt-3">
         <h1 className="wrap-anywhere">{trade.instrument}</h1>
         <p className="muted">{trade.trade_date} · {trade.direction === 'long' ? 'Long' : 'Short'} · {trade.session_name}</p>
       </header>
-      {(await searchParams).saved === '1' && <p role="status" className="mb-3">Trade recorded.</p>}
+      {saved && !revision && <p role="status" className="mb-3">{saved}</p>}
       <div className="form-grid">
+        {revision ? <div className="strategy-toolbar">
+          <p>Historical revision {revision}</p><Link href={href}>View current trade</Link>
+        </div> : <div className="strategy-toolbar">
+          <p className="muted">{trade.deleted_at ? 'Deleted' : 'Active'} · Revision {trade.revision}</p>
+          {!trade.deleted_at && <Link className="button" href={href + '/edit'}>Edit trade</Link>}
+          <TradeStatus key={trade.revision} id={id} revision={trade.revision}
+            requestId={randomUUID()} deleted={Boolean(trade.deleted_at)} />
+        </div>}
         <section className="panel form-grid">
           <h2>Position</h2>
           <dl className="journal-metrics">
@@ -73,6 +102,24 @@ export default async function ViewTrade({ params, searchParams }: {
               <strong>{rule.name}</strong>{rule.description && <p className="muted whitespace-pre-wrap">{rule.description}</p>}
             </li>)}
           </ul> : <p className="muted">No rules selected.</p>}
+        </section>
+        <section className="panel form-grid">
+          <h2>Revision history</h2>
+          {history.error ? <p role="alert">Revision history could not be loaded.</p> :
+            revisions.length ? <ol className="strategy-list">
+              {revisions.slice(0, tradePageSize).map((entry) => (
+                <li key={entry.revision} className="strategy-toolbar">
+                  <Link href={href + '?revision=' + entry.revision + (page > 1 ? '&historyPage=' + page : '')}
+                    aria-current={entry.revision === revision ? 'page' : undefined}>Revision {entry.revision}</Link>
+                  <span>{entry.operation}</span>
+                  <time className="muted" dateTime={entry.recorded_at}>
+                    {new Date(entry.recorded_at).toISOString().slice(0, 19).replace('T', ' ')} UTC
+                  </time>
+                </li>
+              ))}
+            </ol> : <p className="muted">No revisions on this page.</p>}
+          {!history.error && <Pagination page={page} hasNext={revisions.length > tradePageSize}
+            hrefPrefix={href + '?' + (revision ? 'revision=' + revision + '&' : '') + 'historyPage='} />}
         </section>
       </div>
     </>

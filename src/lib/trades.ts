@@ -182,6 +182,8 @@ export type TradeSummary = {
 type TradeInput = ReturnType<typeof readTrade>;
 type TradeMetrics = ReturnType<typeof calculateTrade>['metrics'];
 export type TradeDetail = Omit<TradeInput, 'exits' | 'rule_ids'> & TradeSummary & TradeMetrics & {
+  revision: number;
+  deleted_at: string | null;
   rules: Rule[];
   exits: (Omit<ExitDraft, 'actual_r' | 'take_profit_price'> & {
     position: number; realized_r: string; take_profit_price: string | null;

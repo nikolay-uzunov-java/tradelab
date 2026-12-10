@@ -18,6 +18,12 @@ Journal pages use the existing protected workspace, user-scoped Supabase client,
 
 The permanent test harness creates a temporary local Supabase stack and runs independent public API and browser sessions against it. Its scoped environment and diagnostic artifact boundaries are documented in [TESTING.md](TESTING.md).
 
+## Phase 2.3
+
+Create and edit call the same private PostgreSQL preparation function for validation and financial calculations. The edit RPC locks the owner-scoped trade, checks its expected revision, compares normalized typed rows and sorted rule IDs, and replaces the position and children transactionally. Status changes use the same lock and expected revision. Mutation request UUIDs are unique within each trade and detect retries. A successful mutation appends a complete after-state snapshot. The pre-edit state is already represented by the previous immutable revision.
+
+Journal filters are parsed from URL parameters and passed as data to a fixed SQL query with an allowlisted sort. Filtering happens before offset pagination, with deterministic tie-breaking and null ratios last. Active lists exclude soft-deleted trades. A future balance ledger can use trade ID and revision as a stable operation reference. No balance mutation occurs in this phase.
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

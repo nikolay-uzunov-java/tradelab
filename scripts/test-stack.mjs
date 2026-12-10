@@ -204,11 +204,23 @@ async function ready(url, headers = {}, accepted = [200]) {
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['accounts.sql', 'strategies.sql', 'trades.sql']) {
+  for (const script of ['accounts.sql', 'strategies.sql', 'trades.sql', 'trade_management.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });
   }
+  const upgrade = await readFile(join(root, 'supabase', 'tests', 'trade_upgrade.sql'), 'utf8');
+  const [bootstrap, remainder] = upgrade.split('-- APPLY BASE MIGRATIONS --');
+  const [fixture, assertions] = remainder.split('-- APPLY TRADE MANAGEMENT MIGRATION --');
+  const migrations = ['202612090001_profiles_accounts.sql', '202612100001_strategy_builder.sql',
+    '202612100002_trading_journal.sql', '202612100003_trade_management.sql'];
+  const [accounts, strategies, journal, management] = await Promise.all(migrations.map((migration) =>
+    readFile(join(root, 'supabase', 'migrations', migration), 'utf8')));
+  const psql = ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
+  await command('docker', psql, { input: 'create database tradelab_upgrade;' });
+  await command('docker', [...psql, '-d', 'tradelab_upgrade'], {
+    input: [bootstrap, accounts, strategies, journal, fixture, management, assertions].join('\n'),
+  });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
 }

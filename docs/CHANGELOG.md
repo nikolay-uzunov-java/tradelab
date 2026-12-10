@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 2.3 Trade Management
+
+- Added complete trade editing, reversible deletion, read-only revisions and stale-edit protection.
+- Added server-side search, combined filters, sorting and pagination with shareable URLs.
+- Reused authoritative calculations for both create and edit and added migration-upgrade, concurrency and browser regressions.
+
 ## Phase 2.2 automated verification
 
 - Added disposable Supabase Docker integration, Playwright workflows and GitHub Actions checks.

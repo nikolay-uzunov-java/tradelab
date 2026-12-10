@@ -1,6 +1,6 @@
 # Testing TradeLab
 
-The suites exercise three boundaries. Vitest tests validation, exact decimals and isolated action behavior, including existing Auth mocks. The database suite executes every migration in a fresh Supabase Docker project and runs the PostgreSQL account, strategy and journal scripts plus the two-connection version race. The integration and Playwright projects use real local Supabase Auth, PostgREST, PostgreSQL and Mailpit.
+The suites exercise three boundaries. Vitest tests validation, exact decimals and isolated action behavior, including existing Auth mocks. The database suite executes every migration in a fresh Supabase Docker project and runs the PostgreSQL account, strategy, journal and trade-management scripts plus the two-connection version race. The upgrade regression creates a second disposable database in the same container, inserts a Phase 2.2 trade, and applies the Phase 2.3 migration to verify the backfilled snapshot. The integration and Playwright projects use real local Supabase Auth, PostgREST, PostgreSQL and Mailpit.
 
 ## Windows and Linux setup
 
@@ -19,7 +19,7 @@ On Linux the commands are `npm ci`, `npx playwright install --with-deps chromium
 | Command | Scope |
 | --- | --- |
 | `npm run test:unit` | Vitest only. Docker and browser are optional. |
-| `npm run test:db` | All migrations, three SQL regression files and the concurrency test. |
+| `npm run test:db` | All migrations, SQL regressions, legacy trade upgrade and concurrency test. |
 | `npm run test:integration` | Ordinary authenticated Supabase API sessions, Mailpit and real RLS. |
 | `npm run test:e2e` | Headless Chromium against the isolated production build and real services. |
 | `npm run test:e2e:headed` | Same browser scenarios with a visible Chromium window. |
