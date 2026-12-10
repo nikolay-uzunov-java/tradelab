@@ -12,6 +12,10 @@ Recovery uses a Supabase recovery token submitted with the new password in a Ser
 
 The Strategy Builder uses protected App Router pages and Server Actions. Read RPCs run with caller privileges and return paged summaries or one complete version with its ordered rules. Write RPCs use a fixed empty search path and resolve the owner from the caller's Auth context. They are the only application write path. Creating and duplicating allocate a stable target UUID before submission so a retry can reuse the same target. Editing locks the strategy row, compares normalized definitions, checks the expected version and commits changes as one transaction. Archive and restore change only the strategy status and modification time. The editor warns before leaving a dirty form through a link or full-page unload.
 
+## Phase 2.2
+
+Journal pages use the existing protected workspace, user-scoped Supabase client, RLS and Server Actions. Decimal.js previews values and normalizes user inputs. The recording RPC computes authoritative values from those inputs and atomically inserts a position, the fulfilled rule set and ordered exit portions. A stable form UUID and canonical rule-order request digest make retries idempotent and reject a different payload under the same trade ID. Read RPCs return financial numerics as decimal strings. The entry and entire position are treated as one record regardless of exit count. No balance mutation occurs.
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

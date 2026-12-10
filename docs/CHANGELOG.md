@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 2.2 Trading Journal
+
+- Added manual completed-position entry and paginated read-only views.
+- Added exact historical strategy and rule references, one or two realized exits, and USD and R results computed transactionally.
+- Added database and unit regressions for allocation, decimal precision, idempotency, rollbacks and tenant isolation.
+
 ## Phase 2.1 Strategy Builder
 
 - Added strategy creation, view, editing, duplication, archive, restore and version history.

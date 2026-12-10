@@ -6,6 +6,8 @@ Phase 1 provides an authenticated workspace for creating and editing USD trading
 
 Phase 2.1 adds Strategy Builder. Create and duplicate strategies, maintain ordered rules, inspect historical versions, and archive or restore strategies. New users begin with an empty list. Public hosting is deferred until the core product is developed and tested locally.
 
+Phase 2.2 adds manual recording and read-only viewing of completed positions. The journal includes historical strategy versions, fulfilled rules, one or two realized exits, precise financial results and UTC timing. Recording a trade stores a calculated closing balance for reference.
+
 ## Windows development
 
 Use Node.js 22.23.2 and npm 10.9.8. In IntelliJ IDEA, select the Node 22 installation as the project runtime. From PowerShell:
@@ -82,6 +84,18 @@ Apply `supabase/migrations/202612100001_strategy_builder.sql` after the Phase 1 
 Run `supabase/tests/accounts.sql` and `supabase/tests/strategies.sql` as a database administrator on a disposable database. Run `python supabase/tests/strategy_concurrency.py --port <local-port> --user <local-admin> --database <local-db>` with local PostgreSQL connection credentials and `psql` on PATH. The concurrency test uses separate sessions on loopback.
 
 For manual integration, create a strategy with two rules. Reorder and change one, remove the other, add a new rule, and save. Inspect both versions and save an unchanged edit. Check concurrent edits from two tabs, then duplicate, archive and restore the strategy. Repeat with a second user and confirm neither user can see or change the other's strategies. Brevo ticket #5722478 remains open as a production email-security requirement.
+
+## Trading Journal integration
+
+In an isolated local stack apply `supabase/migrations/202612100002_trading_journal.sql` after the Phase 1 and Strategy Builder migrations. Run `supabase/tests/trades.sql` as a database administrator only on the disposable database. The test rolls back its fixtures. Use the existing application environment variables. Applying migrations to a hosted project requires owner approval.
+
+Manual checklist:
+
+1. Create a USD account with a $1,000 current balance and 5% default risk. Create a strategy with two rules and publish a revised version. Check that the Journal is empty before recording a trade.
+2. Select the account and confirm the prefilled values. Select the strategy and verify that the current version loads first. Switch to an older version and check the matching rule definitions. Record entries with none, some and all rules selected.
+3. Record one exit at 3R and verify $150 net P&L without costs. Record 50% at 2.5R and 50% at 5.5R with $3.25 total fees and commissions. Verify $200 gross and $196.75 net. Confirm that each entry appears once and the account balance stays $1,000.
+4. Test historical balance overrides, custom instruments and timeframes, custom R and outcome labels, invalid allocations, and matching UTC timestamps and duration. Check that a submitted draft survives a validation failure and an immediate second submit creates no extra row.
+5. Check list and read-only details on desktop and mobile. Edit or archive the strategy and verify the saved trade still shows its original snapshot. Repeat with a second user and confirm neither account can read or attach the other's data.
 
 ## GitHub and Vercel integration
 
