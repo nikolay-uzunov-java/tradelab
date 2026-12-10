@@ -39,7 +39,7 @@ Add fast Vitest coverage for pure calculations and validation. Put table constra
 
 ## CI and hosted smoke checks
 
-GitHub Actions runs lint, typecheck, Vitest, production build, database, integration and Chromium checks on pushes and pull requests. The Linux runner starts an ephemeral Supabase environment. Only safe diagnostic artifacts are uploaded on failure. CI uses no hosted Supabase credentials and deploys nothing.
+GitHub Actions runs lint, typecheck, Vitest, production build, database, integration and Chromium checks on pushes and pull requests. The Ubuntu 24.04 runner starts an ephemeral Supabase environment. The workflow pins the runner image family so Chromium's system packages stay consistent across pushes and pull requests. Only safe diagnostic artifacts are uploaded on failure. CI uses no hosted Supabase credentials and deploys nothing.
 
 Hosted smoke checks remain useful after an approved migration or provider configuration change. Verify real email deliverability, the production-like SMTP IP authorization policy and callback URLs, and one representative journal write with a dedicated test account. The project owner previously reported successful hosted Phase 2.2 migration and manual verification of single and two target trades, historical versions, fees, commissions, timeframes and duration. Brevo support ticket #5722478 remains outstanding for production.
 
