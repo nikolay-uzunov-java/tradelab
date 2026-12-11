@@ -139,6 +139,10 @@ The application uses the Vercel Next.js preset and Node.js 22.x. Before an appro
 
 Phase 3.1 adds read-only journal statistics, ledger-based account performance and deterministic strategy groupings. Application screens remain on the existing routes. Run `npm.cmd run benchmark:analytics` for the isolated synthetic baseline. The [analytics specification](docs/ANALYTICS_SPECIFICATION.md) defines eligibility, denominators, precision and ordering.
 
+## Analytics Dashboard
+
+Overview presents the journal metrics and individual account performance from the Phase 3.1 engine. Select an account or explicitly choose account types, apply a UTC period, and narrow the journal with trade filters. The realized account section uses the account and posting dates. The four performance views distinguish journal P&L, posted trading P&L, actual balance and the cash-flow-adjusted index. Strategy and recent-trade links retain the active journal scope. See the [analytics and dashboard specification](docs/ANALYTICS_SPECIFICATION.md#phase-32-dashboard).
+
 ## Permanent documentation
 
 - [Product specification](docs/PRODUCT_SPECIFICATION.md)

@@ -10,7 +10,8 @@
    - **Phase 2.6: Integration Testing** — core hardening, disposable integration and race checks, synthetic PostgreSQL benchmarking, and the [Phase 3 readiness assessment](CORE_READINESS.md). Hosted verification requires separate approval.
 3. **Analytics and research** — Dashboard metrics, deterministic Strategy Lab, backtesting workspace and trading calendar.
    - **Phase 3.1 Analytics Engine** implements shared server-side metrics, journal and cash-flow-adjusted account series, drawdowns and strategy grouping. See the [analytics specification](ANALYTICS_SPECIFICATION.md).
-   - **Phase 3.2 Dashboard** will render the engine's results with explicit account scope, return-series labels, eligible counts and unavailable states.
+   - **Phase 3.2 Dashboard** renders the engine's results with explicit account scope, four performance views, full-series drawdown details, strategy summaries and recent trades.
+   - **Phase 3.3 Strategy Lab** will use the shared engine for deterministic rule, version and combination comparisons.
 
 4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.

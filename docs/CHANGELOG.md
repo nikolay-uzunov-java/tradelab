@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 3.2 Analytics Dashboard
+
+- Replaced Overview with real journal KPIs, realized account performance, four keyboard-accessible chart modes, trade distribution, drawdowns, strategy performance and recent trades.
+- Added validated UTC filters, explicit account-type scope and exact links to the filtered Trading Journal.
+- Extended isolated browser, Supabase API and reference fixture checks, including a dashboard composition benchmark and responsive screenshots.
+
 ## Phase 3.1 Analytics Engine
 
 - Added deterministic journal metrics, streaks, target hit rates, explicit undefined and no-loss states and configurable sample warnings.

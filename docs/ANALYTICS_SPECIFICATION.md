@@ -105,3 +105,30 @@ Cells show warm median / p95 in milliseconds, followed by maximum payload bytes.
 The filtered SQL read matched 1, 16 and 148 trades. The measured ledger contained 21, 206 and 2,048 postings. First invocation times at 10,000 trades were 292.009 ms for the full SQL journal snapshot, 9.496 ms for the filtered snapshot and 16.159 ms for the ledger snapshot.
 
 Nested PostgreSQL plans at 10,000 trades used sequential scans with hash joins for the broad scope that matched about 78% of all trades. The selective scope used a bitmap scan of `trades_owner_account` and retrieved 148 filtered positions. The ledger used the owner/account prefix of `ledger_account_effective_date` with an in-memory sort on posting sequence. The measured plans did not show a sort spilling to disk. The first benchmark exposed a generic-plan regression for repeated broad-scope journal reads. At 1,000 trades the warm median was 536.373 ms before the fix. Forcing a custom plan on the journal RPC kept broad and selective plans appropriate to their inputs and reduced the same warm median to 22.330 ms. Reproduce the nested plans with the benchmark command and the instrumented SQL in supabase/benchmarks/analytics_plans.sql.
+
+## Phase 3.2 Dashboard
+
+Overview accepts a single owned account or an explicitly chosen set of account types. It can select the sole owned account automatically. Account-type reports show the contributing types. Group selection and UTC presets live in validated query parameters. Today, last 7 and last 30 days include the current UTC day. Current month and year run through that day. Custom dates include both boundary days. The filtered Journal links pin those resolved date boundaries and pass the same settlement and exact-match trade filters.
+
+Journal cards use trade dates and eligible current positions. The account section uses a single account and its posting dates, regardless of trade filters. It labels the latest account balance separately from the period-ending balance. Posted trading P&L includes corrections and reversals in posted sequence. Combined account-type scopes render journal charts and omit the realized account metrics.
+
+The four chart modes use the engine's sampled journal P&L, actual realized balance, cash-flow-neutral cumulative trading P&L and adjusted realized return index. Drawdown peaks, troughs and recovery stay tied to the full matching series. The chart uses Canvas with normalized coordinates derived from Decimal.js. A native range input gives keyboard and touch access to each sampled point and exposes exact values. This adds no charting dependency, license or network asset. Desktop shows performance and distribution side by side. Tablet and mobile stack the panels and display table values with individual labels.
+
+A selected-account Overview normally uses two owner-scoped metadata queries and two report queries, one journal and one ledger. An account-type Overview uses the same metadata and one journal query. Accounts page through details in batches of 500 when needed. Strategy KPIs and recent trades use the same journal snapshot. The strategy overview is limited to the eight strategies with the most eligible trades, with exact historical version links and strategy ID tie-breaking. Recent trades show eight positions in reverse canonical journal order. The filtered Journal projects pages of 30 from the same authorized snapshot semantics. Current account metadata, journal and ledger reports use independent statement snapshots. No new migration is needed.
+
+The dashboard benchmark extends the Phase 3.1 sample protocol. It measures the one-account journal RPC and owner metadata reads, and composes the report for the matching account ledger as well as a type-wide journal-only report. View-model sizes are serialized JSON before compression. They describe computed data and exclude Next.js markup and browser transport.
+
+### Dashboard benchmark results
+
+Windows, Node.js 22.23.2, PostgreSQL 17.12 in Docker with 128 MB shared buffers. The full command took 72.5 seconds, including startup, seeding, measurements, query plans and cleanup. The single account contributed 20, 195 and 1,953 eligible trades and 21, 206 and 2,048 postings. The type-wide scope contributed 78, 781 and 7,814 eligible trades. Cells show warm median / p95 in milliseconds, followed by maximum serialized payload bytes.
+
+| Operation | 100 trades | 1,000 trades | 10,000 trades |
+| --- | ---: | ---: | ---: |
+| SQL metadata for both lookups | 0.349 / 0.746 · 1,701 B | 0.346 / 0.463 · 1,709 B | 0.719 / 1.063 · 1,709 B |
+| SQL one-account journal snapshot | 2.530 / 4.228 · 15,314 B | 6.235 / 7.855 · 143,467 B | 55.943 / 67.892 · 1,430,581 B |
+| SQL one-account ledger snapshot | 0.238 / 0.695 · 7,117 B | 1.528 / 2.291 · 69,123 B | 19.152 / 22.538 · 692,116 B |
+| SQL type-wide journal snapshot | 3.915 / 4.190 · 59,510 B | 23.842 / 26.641 · 573,861 B | 220.375 / 270.645 · 5,719,661 B |
+| Node.js one-account composition | 1.416 / 2.193 · 20,832 B | 4.513 / 9.190 · 132,907 B | 39.337 / 44.691 · 156,458 B |
+| Node.js type-wide composition | 1.290 / 1.691 · 16,354 B | 9.044 / 11.284 · 36,173 B | 84.870 / 145.070 · 36,710 B |
+
+The metadata time measures both SQL reads together, while the actual server calls them concurrently. The two report reads for a single account can also run concurrently. The Node.js payload column includes the server-side report and derived bounded chart model to show the size of the computed envelope. Only chart inputs and filter options are passed to client components. The command measures SQL and calculation rather than page latency.

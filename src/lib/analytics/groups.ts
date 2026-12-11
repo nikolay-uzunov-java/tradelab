@@ -61,7 +61,8 @@ function summarize(trades: readonly AnalyticsTrade[], threshold: number) {
   };
 }
 
-export function groupJournal(snapshot: JournalSnapshot, dimension: GroupDimension, options: GroupOptions = {}) {
+export function groupJournal(snapshot: JournalSnapshot, dimension: GroupDimension,
+  options: GroupOptions & { sort?: 'eligible' } = {}) {
   const { offset, limit, lowSampleThreshold } = settings(options);
   const groups = new Map<string, { key: ReturnType<typeof values>; trades: AnalyticsTrade[] }>();
   for (const trade of snapshot.trades) {
@@ -72,6 +73,9 @@ export function groupJournal(snapshot: JournalSnapshot, dimension: GroupDimensio
     else groups.set(identity, { key, trades: [trade] });
   }
   const keys = [...groups.keys()].sort();
+  if (options.sort === 'eligible') {
+    keys.sort((a, b) => groups.get(b)!.trades.length - groups.get(a)!.trades.length);
+  }
   return {
     dimension, totalGroups: keys.length, eligible: snapshot.trades.length, excluded: 0,
     accountTypes: snapshot.account_types, warnings: interpretation,

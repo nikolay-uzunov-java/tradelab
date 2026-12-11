@@ -48,6 +48,12 @@ The [core readiness report](CORE_READINESS.md) describes the accounting and elig
 
 Authenticated callers use the analytics server data access layer, which reads a single bounded snapshot through an owner-scoped security-invoker RPC. The journal snapshot includes ordered current trades, rule membership, immutable version definitions and target outcomes. The account snapshot uses one account's posting sequence and a preceding balance for date-scoped calculations. The pure Decimal.js engine reduces these inputs to journal metrics, deterministic groups and account series. It samples series points after calculating extrema. Future screens should use the existing engine to keep formulas and eligibility consistent. See the [analytics contract](ANALYTICS_SPECIFICATION.md).
 
+## Phase 3.2
+
+The Overview page authenticates in a server-only data access layer, loads owner-scoped filter metadata and validates URL parameters before requesting analytics. It composes KPIs, full-series drawdown details, the bounded strategy overview and eight recent positions from one journal snapshot. Only an individual account selection requests a ledger snapshot. Both reads retain independent statement snapshots. The dashboard route is dynamic and inherits private no-store rendering from the authenticated layout.
+
+The filtered Journal route reuses the Overview scope parser and snapshot ordering for bounded 30-row projection pages. The ordinary Journal routes and search remain available. Native Canvas draws the sampled series from a small client view model. Native controls provide chart selection and keyboard access with text, exact point values and endpoints. The page uses existing typography and layout tokens, wraps controls at narrow widths and stacks labelled data cells into rows on tablet and mobile.
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.
