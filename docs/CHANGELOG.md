@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 3.1 Analytics Engine
+
+- Added deterministic journal metrics, streaks, target hit rates, explicit undefined and no-loss states and configurable sample warnings.
+- Added separate retrospective journal, actual balance and cash-flow-adjusted realized account series with documented drawdown and recovery calculations.
+- Added strategy/version pivots and rule comparisons with historical eligibility, independently verified fixtures, authenticated API coverage and a disposable analytics benchmark.
+
 ## Phase 2.6 Core Integration Testing and Hardening
 
 - Added complete lifecycle, tenant-boundary, catalog, expired-session, populated upgrade and mixed financial reconciliation scenarios.

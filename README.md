@@ -135,6 +135,10 @@ The Supabase GitHub integration uses the repository root and `supabase/migration
 
 The application uses the Vercel Next.js preset and Node.js 22.x. Before an approved preview deployment, set the two public variables at build time for that environment and set the matching Supabase Auth Site URL. Keep the application and Auth confirmation host on HTTPS outside local development.
 
+## Analytics engine
+
+Phase 3.1 adds read-only journal statistics, ledger-based account performance and deterministic strategy groupings. Application screens remain on the existing routes. Run `npm.cmd run benchmark:analytics` for the isolated synthetic baseline. The [analytics specification](docs/ANALYTICS_SPECIFICATION.md) defines eligibility, denominators, precision and ordering.
+
 ## Permanent documentation
 
 - [Product specification](docs/PRODUCT_SPECIFICATION.md)
