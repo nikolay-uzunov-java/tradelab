@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -241,7 +241,7 @@ async function confirmationReady(env) {
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql']) {
+  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql', 'analytics.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });
@@ -251,8 +251,9 @@ async function database() {
   const [fixture, assertions] = remainder.split('-- APPLY TRADE MANAGEMENT MIGRATION --');
   const migrations = ['202612090001_profiles_accounts.sql', '202612100001_strategy_builder.sql',
     '202612100002_trading_journal.sql', '202612100003_trade_management.sql', '202612100004_balance_ledger.sql',
-      '202612100005_trade_templates.sql', '202612100006_trade_record_retry.sql', '202612110001_journal_date_page.sql'];
-  const [accounts, strategies, journal, management, ledger, templates, tradeRetry, journalPage] = await Promise.all(migrations.map((migration) =>
+      '202612100005_trade_templates.sql', '202612100006_trade_record_retry.sql', '202612110001_journal_date_page.sql',
+      '202612110002_analytics_snapshots.sql'];
+  const [accounts, strategies, journal, management, ledger, templates, tradeRetry, journalPage, analytics] = await Promise.all(migrations.map((migration) =>
     readFile(join(root, 'supabase', 'migrations', migration), 'utf8')));
   const psql = ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   await command('docker', psql, { input: 'create database tradelab_upgrade;' });
@@ -265,7 +266,8 @@ async function database() {
     input: [bootstrap, accounts, strategies, journal, fixture, management, assertions, 'reset role;',
       accountsTests, journalTests, managementTests,
       "update public.trading_accounts set current_balance = 1250.75 where id = '00000000-0000-4000-8000-000000000102';",
-      ledger, ledgerUpgrade, templates, presets, tradeRetry, journalPage, finalAssertions].join('\n'),
+      ledger, ledgerUpgrade, templates, presets, tradeRetry, journalPage, finalAssertions, analytics,
+      await readFile(join(root, 'supabase', 'tests', 'analytics_upgrade.sql'), 'utf8')].join('\n'),
   });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
@@ -279,13 +281,29 @@ async function benchmark() {
     command('docker', [...psql, ...variables], { input: await readFile(join(root, 'supabase', 'benchmarks', file)) });
   await command('docker', [...psql, '-At'], { input: "select version(), current_setting('shared_buffers');" });
   await run('core_setup.sql');
+  const analytics = mode === 'benchmark-analytics';
+  const output = join(workspace, 'analytics-benchmark');
+  if (analytics) {
+    await command(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'),
+      '--module', 'commonjs', '--esModuleInterop', '--target', 'es2022', '--types', 'node', '--skipLibCheck',
+      '--strict', '--outDir', output, 'scripts/analytics-benchmark.ts']);
+    await symlink(join(root, 'node_modules'), join(output, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+  }
   let first = 1;
   for (const count of [100, 1000, 10000]) {
     await timed('Seed ' + count + ' synthetic trades', () => run('core_seed.sql', ['-v', 'first=' + first, '-v', 'last=' + count]));
-    await run('core_measure.sql', ['-qAt', '-v', 'count=' + count]);
+    if (analytics) {
+      await run('analytics_measure.sql', ['-qAt', '-v', 'count=' + count]);
+      const input = await command('docker', [...psql, '-qAt'], {
+        capture: true, input: await readFile(join(root, 'supabase', 'benchmarks', 'analytics_payload.sql')),
+      });
+      await command(process.execPath, [join(output, 'scripts', 'analytics-benchmark.js'), String(count)], { input });
+    } else {
+      await run('core_measure.sql', ['-qAt', '-v', 'count=' + count]);
+    }
     first = count + 1;
   }
-  await run('core_plans.sql', ['-U', 'supabase_admin', '-d', 'postgres']);
+  await run(analytics ? 'analytics_plans.sql' : 'core_plans.sql', ['-U', 'supabase_admin', '-d', 'postgres']);
 }
 
 async function browser(env) {
@@ -318,6 +336,7 @@ try {
   const env = await status();
   if (mode === 'db' || mode === 'all') await timed('Database regressions', database);
   if (mode === 'benchmark') await timed('Core performance baseline', benchmark);
+  if (mode === 'benchmark-analytics') await timed('Analytics performance baseline', benchmark);
   if (['all', 'integration', 'e2e', 'headed', 'races', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
   if (['integration', 'all', 'races'].includes(mode)) {
     const args = ['test', '--project=integration'];

@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 
-const FinancialDecimal = Decimal.clone({ precision: 64, rounding: Decimal.ROUND_HALF_UP });
+export const FinancialDecimal = Decimal.clone({ precision: 64, rounding: Decimal.ROUND_HALF_UP });
 
 export function decimal(value: string) {
   if (!/^-?\d+(?:\.\d+)?$/.test(value) || value.length > 40) {

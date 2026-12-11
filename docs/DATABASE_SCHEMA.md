@@ -99,3 +99,7 @@ Follow-up migration `202612100006_trade_record_retry.sql` updates conflict arbit
 ## Phase 2.6 journal paging
 
 Migration `202612110001_journal_date_page.sql` replaces the implementation of `search_trades` and uses the existing owner/date indexes for newest-first, unfiltered active or deleted pages. It limits the ordered core rows before joining account and strategy labels. The RPC keeps its signature, caller privileges, RLS, response fields and sorting tie-breakers. Filtered requests retain the existing plan. The migration adds no tables, rewrites or grants.
+
+## Phase 3.1 analytics snapshots
+
+`202612110002_analytics_snapshots.sql` adds the read-only, stable security-invoker functions `analytics_journal_snapshot(uuid, text[], jsonb)` and `analytics_account_snapshot(uuid, date, date)`. Both use an empty search path and authenticated-only EXECUTE grants. The journal uses owner-scoped composite joins and existing active-date, account and strategy indexes. PostgreSQL gathers rules and targets as sets and returns definitions once per historical version. The ledger reuses owner and account indexes, orders by sequence and returns the previous posting for range opening. All amounts and sequences cross the API boundary as text. No table change or backfill is required. See the [analytics specification](ANALYTICS_SPECIFICATION.md) for precise read contracts and scope caps.

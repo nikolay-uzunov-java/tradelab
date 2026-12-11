@@ -44,6 +44,10 @@ The local harness separates rapid regressions, short-lived Auth sessions, bounde
 
 The [core readiness report](CORE_READINESS.md) describes the accounting and eligibility boundaries that Phase 3 must retain.
 
+## Phase 3.1
+
+Authenticated callers use the analytics server data access layer, which reads a single bounded snapshot through an owner-scoped security-invoker RPC. The journal snapshot includes ordered current trades, rule membership, immutable version definitions and target outcomes. The account snapshot uses one account's posting sequence and a preceding balance for date-scoped calculations. The pure Decimal.js engine reduces these inputs to journal metrics, deterministic groups and account series. It samples series points after calculating extrema. Future screens should use the existing engine to keep formulas and eligibility consistent. See the [analytics contract](ANALYTICS_SPECIFICATION.md).
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.
