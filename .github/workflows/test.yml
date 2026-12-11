@@ -29,6 +29,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:all
+      - run: npm run test:session
       - run: npm audit
       - name: Upload safe Playwright diagnostics
         if: failure()

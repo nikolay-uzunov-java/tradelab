@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { isolation } from './tests/support/isolation';
 
@@ -10,7 +11,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   forbidOnly: Boolean(process.env.CI),
-  outputDir: 'test-results/playwright',
+  outputDir: join(local.workspace, 'playwright-output'),
   reporter: [['./tests/support/safe-reporter.ts']],
   use: {
     baseURL: local.app,
@@ -21,5 +22,6 @@ export default defineConfig({
   projects: [
     { name: 'integration', testMatch: '**/integration/*.spec.ts' },
     { name: 'e2e', testMatch: '**/e2e/*.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'session', testMatch: '**/session/*.spec.ts', use: { ...devices['Desktop Chrome'] } },
   ],
 });

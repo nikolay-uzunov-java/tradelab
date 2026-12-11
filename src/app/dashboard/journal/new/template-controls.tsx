@@ -60,18 +60,24 @@ export function SaveTemplateControl({ id, form, disabled }: {
 }) {
   const request = useRef(id);
   const inFlight = useRef(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [feedback, setFeedback] = useState<InlineTemplateFeedback>({ message: '' });
   const [pending, start] = useTransition();
 
   function save() {
-    if (!form.current || inFlight.current || disabled) return;
+    if (!form.current || inFlight.current || disabled || !name.trim()) return;
     const values = new FormData(form.current);
     inFlight.current = true;
     setFeedback({ message: '' });
     start(async () => {
       try {
         const result = await saveTemplateInline(request.current, values);
-        if (result.nextId) request.current = result.nextId;
+        if (result.nextId) {
+          request.current = result.nextId;
+          setName('');
+          setDescription('');
+        }
         setFeedback(result);
       } catch {
         setFeedback({ message: 'Could not save this template. Try again.' });
@@ -85,14 +91,16 @@ export function SaveTemplateControl({ id, form, disabled }: {
     <details className="panel">
       <summary className="cursor-pointer">Save as template</summary>
       <fieldset className="form-grid mt-3" disabled={disabled || pending} aria-busy={pending}>
-        <label>Template name <input name="template_name" maxLength={120} onKeyDown={(event) => {
+        <label>Template name <input name="template_name" maxLength={120} value={name}
+          onChange={(event) => setName(event.target.value)} onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
             event.preventDefault();
             save();
           }
         }} /></label>
-        <label>Template description <textarea name="template_description" maxLength={4000} rows={2} /></label>
-        <div><button type="button" className="secondary" onClick={save}>{pending ? 'Saving template…' : 'Save template'}</button></div>
+        <label>Template description <textarea name="template_description" maxLength={4000} rows={2}
+          value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+        <div><button type="button" className="secondary" onClick={save} disabled={!name.trim()}>{pending ? 'Saving template…' : 'Save template'}</button></div>
         <Feedback feedback={feedback} />
       </fieldset>
     </details>

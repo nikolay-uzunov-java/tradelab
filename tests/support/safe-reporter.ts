@@ -35,7 +35,8 @@ export default class SafeReporter implements Reporter {
   }
 
   async onEnd(result: FullResult) {
-    const suite = this.entries[0]?.title.includes('integration') ? 'integration' : 'e2e';
+    const project = this.entries[0]?.title.split(' / ')[0];
+    const suite = project === 'integration' || project === 'session' ? project : 'e2e';
     const target = join(directory, suite);
     await mkdir(target, { recursive: true });
     const trace = [...this.steps.values()];

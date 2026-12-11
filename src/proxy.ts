@@ -20,7 +20,18 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await client.auth.getClaims();
+  const { data, error } = await client.auth.getClaims();
+  const path = request.nextUrl.pathname;
+  const protectedPage = path === '/dashboard' || path.startsWith('/dashboard/');
+  if ((error || !data?.claims.sub) && protectedPage && (request.method === 'GET' || request.method === 'HEAD')) {
+    const login = request.nextUrl.clone();
+    login.pathname = '/login';
+    login.search = '';
+    const redirect = NextResponse.redirect(login);
+    // Keep Auth cookie clearing on the response that actually reaches the browser.
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    response = redirect;
+  }
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }

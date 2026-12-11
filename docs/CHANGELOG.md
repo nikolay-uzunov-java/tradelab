@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 2.6 Core Integration Testing and Hardening
+
+- Added complete lifecycle, tenant-boundary, catalog, expired-session, populated upgrade and mixed financial reconciliation scenarios.
+- Added separate reproducible benchmarks and bounded concurrency repetitions. The newest journal page now enriches only its candidate rows.
+- Preserved Auth cookie cleanup on protected-route redirects after refresh revocation.
+- Isolated automatically generated Playwright snapshots in the disposable workspace and cleared inline template metadata after a successful save.
+- Documented benchmark results and decisions required before Phase 3 analytics.
+
 ## Phase 2.5 Trade Templates
 
 - Added template creation, viewing, editing, duplication, deletion and searchable, filtered lists.

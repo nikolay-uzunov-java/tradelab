@@ -7,7 +7,7 @@
    - **Phase 2.3: Trade Management** — editing, reversible deletion, immutable revisions, concurrent edit protection and journal search, filters and sorting.
    - **Phase 2.4: Balance Ledger** — append-only USD movements, opening balances, deposits, withdrawals, confirmed corrections, trade settlement and account history. Hosted smoke testing completed as reported by the project owner.
    - **Phase 2.5: Templates** — reusable trade plans, exact strategy version and rule selection, and current balance refresh.
-   - **Phase 2.6: Integration Testing** — verify the complete core application locally and against the development Supabase project when approved.
+   - **Phase 2.6: Integration Testing** — core hardening, disposable integration and race checks, synthetic PostgreSQL benchmarking, and the [Phase 3 readiness assessment](CORE_READINESS.md). Hosted verification requires separate approval.
 3. **Analytics and research** — Dashboard metrics, deterministic Strategy Lab, backtesting workspace and trading calendar.
 4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.

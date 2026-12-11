@@ -1,6 +1,6 @@
 # Testing TradeLab
 
-The suites exercise three boundaries. Vitest tests validation, exact decimals and isolated action behavior, including existing Auth mocks. The database suite applies every migration to a fresh Supabase Docker project and runs strategy and ledger SQL checks plus two-connection races for strategy publishing and account withdrawals. A second disposable database exercises the original account, journal and trade-management checks on their Phase 2.3 schema, including the upgrade of a populated Phase 2.2 trade. It then applies the ledger migration to a $1,000 opening balance with $1,250.75 current balance and verifies the migrated movements, immutable revisions and explicit one-time settlement. The integration and Playwright projects use real local Supabase Auth, PostgREST, PostgreSQL and Mailpit.
+The suites exercise three boundaries. Vitest tests validation, exact decimals and isolated action behavior, including existing Auth mocks. The database suite applies every migration to a fresh Supabase Docker project and runs strategy and ledger SQL checks plus two-connection races for strategy publishing and account withdrawals. A second disposable database exercises the original account, journal and trade-management checks on their Phase 2.3 schema, including the upgrade of a populated Phase 2.2 trade. It then applies the ledger migration to a $1,000 opening balance with $1,250.75 current balance, adds a historical template and settles a legacy trade before applying the retry and journal paging migrations. It verifies the immutable revision, template, exact rule membership, ledger and idempotent write after the upgrade. The integration and Playwright projects use real local Supabase Auth, PostgREST, PostgreSQL and Mailpit.
 
 ## Windows and Linux setup
 
@@ -23,7 +23,11 @@ On Linux the commands are `npm ci`, `npx playwright install --with-deps chromium
 | `npm run test:integration` | Ordinary authenticated Supabase API sessions, Mailpit and real RLS. |
 | `npm run test:e2e` | Headless Chromium against the isolated production build and real services. |
 | `npm run test:e2e:headed` | Same browser scenarios with a visible Chromium window. |
-| `npm run test:all` | Lint, typecheck, unit tests, production build and all Docker-backed suites using one stack. |
+| `npm run test:all` | Lint, typecheck, unit tests, production build and the standard Docker-backed suites using one stack. |
+| `npm run test:session` | Chromium with real short-lived Auth JWTs in a new disposable stack. Also runs in CI. |
+| `npm run test:races` | Six high-risk API scenarios repeated three times with separate real sessions and fresh fixtures. |
+| `npm run benchmark:core` | Synthetic 100, 1,000 and 10,000 trade SQL benchmark and plans. |
+| `npm run benchmark:core -- --before-journal-page` | Same benchmark on the previous journal design in a disposable stack. |
 
 ## Isolation and fixtures
 
@@ -33,7 +37,7 @@ The runner does not copy or modify the owner's `.env.local`. Browser tests build
 
 ## Failures and regressions
 
-Each suite prints elapsed times and Playwright prints test counts and failure source locations. Inspect `playwright-report/safe/` for the HTML summary, sanitized step trace and masked screenshots. Raw browser recording is disabled because it can include cookies, request bodies and email token URLs. The uploaded step trace records categories, timing and status without actions' argument values. Run headed mode to diagnose UI timing and inspect the assertion at the reported source. If an interrupted Docker cleanup fails, the runner prints the generated project ID so that only that test project's containers can be inspected.
+Each suite prints elapsed times and Playwright prints test counts and failure source locations. Inspect `playwright-report/safe/` for the HTML summary, sanitized step trace and masked screenshots. Raw browser recording is disabled because it can include cookies, request bodies and email token URLs. Playwright's automatic failure context and temporary screenshots stay in the verified temporary test workspace, which is cleaned with the stack. Only the safe reporter's output stays in the worktree. The uploaded step trace records categories, timing and status without actions' argument values. Run headed mode to diagnose UI timing and inspect the assertion at the reported source. If an interrupted Docker cleanup fails, the runner prints the generated project ID so that only that test project's containers can be inspected.
 
 Add fast Vitest coverage for pure calculations and validation. Put table constraints, rollback and transaction behavior in the disposable SQL or concurrency suite. Use ordinary clients for RLS and API regressions. Use browser tests for user workflows, with fixed expected amounts independent of production calculations. Give fixtures a stable scenario-specific label and wait for visible outcomes or Mailpit polling rather than arbitrary delays. Every new feature must include appropriate automated regression coverage.
 
@@ -51,6 +55,12 @@ The ledger API suite uses ordinary JWTs and separate authenticated clients for a
 2. Apply only the reviewed Phase 2.4 migration to the approved development project. Check the original account amounts and historical trade revisions. Confirm the ledger shows a separate migration adjustment where balances differ and the old trade reads **Legacy unsettled**.
 3. In a separate test account, open at $1,000, deposit $500, record $150 net P&L, edit to $196.75, delete, restore, record a $50 loss and withdraw $150. Compare the history's ending balance of $1,496.75 with the account summary. Verify one revision or movement per operation.
 4. Only for the old trade known to be unposted, confirm and settle. Verify the revision and the single new ledger movement. Confirm another user cannot load that account's history. Use the supported correction workflow for any test records that need reversal.
+
+## Phase 2.6 checks
+
+Run the extended commands separately so their fixed loopback ports do not overlap. The session command sets a 45-second JWT lifetime only in its disposable configuration. It waits for the expiry embedded in two real issued access tokens, then verifies renewal for an active session and login redirection for a revoked one. Normal application and hosted expiry settings stay in place.
+
+The benchmark uses two ordinary database role contexts for tenant-shaped synthetic fixtures. A privileged local container connection installs only the disposable fixtures and enables nested plan diagnostics. The measured SQL runs under the authenticated role with owner claims. For methodology and observed values see the [core readiness report](CORE_READINESS.md).
 
 ## Trade template coverage
 
