@@ -213,13 +213,13 @@ test('Overview versions and isolation on refresh', async ({ page, owner, browser
     await signIn(stranger, other.credentials);
     const response = await stranger.goto('/dashboard?account=' + account);
     expect(await response?.headerValue('cache-control')).toContain('no-store');
-    await expect(stranger.getByRole('alert')).toContainText('This account is unavailable');
+    await expect(stranger.getByRole('main').getByRole('alert')).toContainText('This account is unavailable');
     await expect(stranger.getByText('Overview private account')).toHaveCount(0);
     await stranger.goto('/dashboard?strategy=' + strategy.id + '&version=1');
-    await expect(stranger.getByRole('alert')).toContainText('This strategy or version is unavailable');
+    await expect(stranger.getByRole('main').getByRole('alert')).toContainText('This strategy or version is unavailable');
     await expect(stranger.getByText('Overview historical setup')).toHaveCount(0);
     await stranger.goto('/dashboard/journal?overview=1&account=' + account);
-    await expect(stranger.getByRole('alert')).toContainText('This account is unavailable');
+    await expect(stranger.getByRole('main').getByRole('alert')).toContainText('This account is unavailable');
   } finally { await context.close(); }
 });
 
