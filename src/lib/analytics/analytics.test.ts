@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { referenceA } from './reference-fixtures';
 import { compareRules, groupJournal, normalizeLabel } from './groups';
 import { journalAnalytics } from './journal';
 import { tradingMetrics } from './metrics';
@@ -43,7 +44,7 @@ function validBalance(input: AccountSnapshot) {
 
 describe('independent analytics reference fixtures', () => {
   it('matches fixture A journal metrics and funded account drawdowns', () => {
-    const pnl = [150, -50, -50, 200, 100, -50, 0, -50, 250, -50];
+    const pnl = referenceA;
     const report = journalAnalytics(snapshot(pnl.map((p, i) => trade(i, p))));
     expect(report.sample).toEqual({ eligible: 10, lowSample: true, lowSampleThreshold: 30 });
     expect(report.metrics).toMatchObject({

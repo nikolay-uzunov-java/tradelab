@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, realpath, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -306,6 +306,24 @@ async function benchmark() {
   await run(analytics ? 'analytics_plans.sql' : 'core_plans.sql', ['-U', 'supabase_admin', '-d', 'postgres']);
 }
 
+async function seedDashboardLegacy(env) {
+  await checkWorkspace();
+  const label = 'dashboard-legacy';
+  const password = 'Tl-' + createHash('sha256').update(token + ':' + label).digest('hex').slice(0, 28) + '!';
+  const response = await fetch(origin(ports.api) + '/auth/v1/signup', {
+    method: 'POST', headers: { apikey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ email: label + '@example.test', password }),
+    signal: AbortSignal.timeout(5000), redirect: 'error',
+  });
+  await response.body?.cancel();
+  if (!response.ok) throw new Error('Disposable dashboard fixture signup failed.');
+
+  await command('docker', ['exec', '-i', 'supabase_db_' + project, 'psql', '-X', '-q', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
+    input: await readFile(join(root, 'supabase', 'tests', 'dashboard_legacy_fixture.sql')),
+    capture: true,
+  });
+}
+
 async function browser(env) {
   const cwd = join(workspace, 'app');
   await mkdir(cwd);
@@ -343,6 +361,7 @@ try {
     if (mode === 'races') args.push('--grep', '@race', '--repeat-each=3');
     await timed('Real Supabase API integration', () => command(process.execPath, [playwright, ...args], { env }));
   }
+  if (['e2e', 'headed', 'all'].includes(mode)) await timed('Disposable dashboard fixture', () => seedDashboardLegacy(env));
   if (['e2e', 'headed', 'all', 'session'].includes(mode)) await timed('Browser scenarios', () => browser(env));
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Test infrastructure failed.');

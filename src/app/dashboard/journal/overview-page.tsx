@@ -1,0 +1,30 @@
+import Link from 'next/link';
+import { accountTypes } from '@/lib/accounts';
+import { analyticsError } from '@/lib/analytics/dashboard-display';
+import { dashboardHref, settlementOptions } from '@/lib/analytics/dashboard-query';
+import { loadDashboardJournalPage } from '@/lib/analytics/dashboard-server';
+import type { JournalParams } from '@/lib/journal-query';
+import { Pagination } from '../strategies/pagination';
+import { TradeHistory } from '../overview/sections';
+
+export async function OverviewJournalPage({ params }: { params: JournalParams }) {
+  const result = await loadDashboardJournalPage(params);
+  return <>
+    <header className="page-heading"><h1>Trade Journal</h1><p className="muted">Filtered from Overview</p></header>
+    <div className="strategy-toolbar mb-4">
+      <Link href={result.state === 'value' ? dashboardHref(result.query) : '/dashboard'}>Edit Overview filters</Link>
+      <Link href="/dashboard/journal">Open standard journal</Link>
+      <Link href="/dashboard/journal/new" className="button">New trade</Link>
+    </div>
+    {result.state !== 'value'
+      ? <p role="alert">{result.state === 'invalid' ? result.message : result.state === 'select_scope'
+        ? 'Choose an account scope on Overview.' : analyticsError('reason' in result ? result.reason : undefined)}</p>
+      : <>
+        <p className="muted mb-4">{result.query.account?.name ?? result.query.values.types.map((type) => accountTypes[type]).join(' + ')}
+          {' · '}{settlementOptions[result.query.values.settlement]}{' · '}{result.page.total} eligible trades</p>
+        <section className="panel"><TradeHistory report={result.page} /></section>
+        <Pagination page={result.query.pageNumber} hasNext={result.page.hasNext}
+          hrefPrefix={dashboardHref(result.query, { journal: true }) + '&page='} />
+      </>}
+  </>;
+}

@@ -5,13 +5,16 @@ import { requireUser } from '@/lib/supabase/server';
 import { Pagination } from '../strategies/pagination';
 import { JournalFilters } from './filters';
 import { Money } from './result';
+import { OverviewJournalPage } from './overview-page';
 
 export default async function TradingJournal({ searchParams }: { searchParams: Promise<JournalParams> }) {
+  const params = await searchParams;
+  if (params.overview === '1') return <OverviewJournalPage params={params} />;
   const client = await requireUser();
   let query;
   let invalid: string | null = null;
   try {
-    query = readJournalQuery(await searchParams);
+    query = readJournalQuery(params);
   } catch (error) {
     query = readJournalQuery({});
     invalid = error instanceof Error ? error.message : 'Check the journal filters.';
