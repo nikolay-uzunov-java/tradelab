@@ -21,5 +21,5 @@ export function isolation() {
       process.env.TRADELAB_TEST_APP !== app || !key || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
     throw new Error('Refusing to use an endpoint outside the disposable test environment.');
   }
-  return { api, mail, app, key };
+  return { api, mail, app, key, workspace: dirname(actualMarker) };
 }

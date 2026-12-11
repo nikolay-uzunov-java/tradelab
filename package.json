@@ -18,7 +18,10 @@
     "test:integration": "node scripts/test-stack.mjs integration",
     "test:e2e": "node scripts/test-stack.mjs e2e",
     "test:e2e:headed": "node scripts/test-stack.mjs headed",
-    "test:all": "node scripts/test-stack.mjs all"
+    "test:all": "node scripts/test-stack.mjs all",
+    "test:session": "node scripts/test-stack.mjs session",
+    "test:races": "node scripts/test-stack.mjs races",
+    "benchmark:core": "node scripts/test-stack.mjs benchmark"
   },
   "dependencies": {
     "@next/env": "16.5.1",

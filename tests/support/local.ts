@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { isolation } from './isolation';
 
 const local = isolation();
@@ -50,7 +50,8 @@ export async function emailLink(email: string, type: 'email' | 'recovery') {
 }
 
 export async function provision(label: string) {
-  const credentials = identity(label);
+  const repeat = test.info().repeatEachIndex;
+  const credentials = identity(repeat ? label + '-repeat-' + repeat : label);
   const client = localClient();
   const signup = await client.auth.signUp(credentials);
   expect(signup.error?.code).toBeUndefined();

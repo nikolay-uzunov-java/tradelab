@@ -95,3 +95,7 @@ Authenticated users can read their own configuration through RLS, including the 
 The definer-only write path `mutate_trade_template` checks `auth.uid()`, uses an empty search path and serializes operations per owner and template. An expected revision protects updates and deletion. An identical request returns its recorded revision. Reusing an identity with different data is rejected. Deletion removes the configuration and its children together. Direct table writes and access to request receipts are unavailable to application roles.
 
 Follow-up migration `202612100006_trade_record_retry.sql` updates conflict arbitration in the journal recording RPC to cover all immediate unique constraints on trades. The `(user_id, id)` constraint can race with the primary key when two requests insert the same trade. The RPC validates the owner and original request digest before accepting a retry. Trade calculations, grants, existing data and settlement triggers stay in use.
+
+## Phase 2.6 journal paging
+
+Migration `202612110001_journal_date_page.sql` replaces the implementation of `search_trades` and uses the existing owner/date indexes for newest-first, unfiltered active or deleted pages. It limits the ordered core rows before joining account and strategy labels. The RPC keeps its signature, caller privileges, RLS, response fields and sorting tie-breakers. Filtered requests retain the existing plan. The migration adds no tables, rewrites or grants.

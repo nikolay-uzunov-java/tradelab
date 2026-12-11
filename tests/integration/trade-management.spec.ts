@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createAccount, createStrategy, localClient, provision, publishStrategy } from '../support/local';
 import { portion, tradeInput } from '../support/journal';
 
-test('atomic edits preserve complete snapshots and concurrent edit and delete allow one winner', async () => {
+test('atomic edits preserve complete snapshots and concurrent edit and delete allow one winner', { tag: '@race' }, async () => {
   const owner = await provision('api-trade-management');
   const other = await provision('api-trade-management-other');
   const firstAccount = await createAccount(owner.client);

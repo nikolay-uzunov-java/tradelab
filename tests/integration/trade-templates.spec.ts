@@ -52,7 +52,7 @@ test('loading reads live balance and an exact archived strategy before ordinary 
     .toEqual({ current_balance: '1725.00' });
 });
 
-test('rejects stale changes and cross-owner associations and rolls back failed template edits', async () => {
+test('rejects stale changes and cross-owner associations and rolls back failed template edits', { tag: '@race' }, async () => {
   const owner = await provision('api-template-owner');
   const other = await provision('api-template-stranger');
   const second = localClient();

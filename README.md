@@ -31,6 +31,10 @@ Open http://localhost:3000. The checks run without Supabase credentials. Authent
 
 Run `npm.cmd run test:unit` for fast tests or start Docker Desktop and run `npm.cmd run test:all` for migrations, real Supabase API integration and Chromium workflows. The [testing guide](docs/TESTING.md) covers Windows and Linux setup, isolation, CI and failure reports.
 
+## Core integration review
+
+See the [core readiness report](docs/CORE_READINESS.md) for the coverage matrix, financial reconciliation, security review, measured SQL latency and Phase 3 data decisions. Use `npm.cmd run test:races`, `npm.cmd run test:session` and `npm.cmd run benchmark:core` for the separate local checks.
+
 ## Supabase integration testing
 
 Use a dedicated development Supabase environment. The two application variables in `.env.local` are:

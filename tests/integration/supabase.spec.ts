@@ -79,7 +79,7 @@ test('ordinary clients isolate accounts, strategies, trades and mutation RPCs', 
     .toBe('1150.00');
 });
 
-test('strategy versions survive concurrent publication, duplication and archival', async () => {
+test('strategy versions survive concurrent publication, duplication and archival', { tag: '@race' }, async () => {
   const owner = await provision('api-versions');
   const strategy = await createStrategy(owner.client);
   const second = localClient();

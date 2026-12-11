@@ -36,6 +36,14 @@ Templates reuse the journal's risk and target validation, strategy selector, exa
 
 Loading uses one owner-scoped read RPC to retrieve the configuration, referenced strategy version and actual account balance together. Latest account settings are used only for the explicit default-risk action. The loaded input remains independent of the stored template. Version switches retain selections by stable identity and report changed, removed and new rules. The draft must have an explicit outcome on each active target before journal recording. Template requests leave the ledger untouched. The journal write RPC arbitrates concurrent inserts across every trade uniqueness constraint before validating the existing request digest.
 
+## Phase 2.6
+
+Default newest-first journal paging uses the owner and trade-date ordering to identify a bounded page before reading account and strategy labels. The filtered path retains parameterized predicates and deterministic sorting. Both paths use caller privileges and the same result shape.
+
+The local harness separates rapid regressions, short-lived Auth sessions, bounded race repetitions and synthetic SQL benchmarks. Raw Playwright diagnostics live in the verified disposable directory, and the reporter exports only approved fields and masked screenshots. Auth expiry scenarios use the same SSR cookie handling with a short JWT lifetime on an isolated project. The proxy preserves Auth cookie mutations when it redirects an unauthorized protected page request. Server layouts and actions still verify identity.
+
+The [core readiness report](CORE_READINESS.md) describes the accounting and eligibility boundaries that Phase 3 must retain.
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

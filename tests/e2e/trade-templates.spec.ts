@@ -143,6 +143,9 @@ test('loads a fresh balance, saves a draft and creates a template from a settled
   await page.getByLabel('Template description').fill('Independent description');
   await save(page).evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
   await expect(page.getByText('Template saved.', { exact: true })).toBeVisible();
+  await expect(save(page)).toBeDisabled();
+  await expect(page.getByLabel('Template name')).toHaveValue('');
+  await expect(page.getByLabel('Balance before trade (USD)')).toHaveValue('1500.00');
   expect((await owner.client.from('trade_templates').select('name').eq('name', 'Draft copy')).data).toHaveLength(1);
   expect((await owner.client.from('account_ledger').select('id')).data).toHaveLength(2);
   expect((await owner.client.from('trades').select('id')).data).toHaveLength(0);

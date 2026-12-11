@@ -19,7 +19,7 @@ async function expectBalance(client: LocalClient, account: string, expected: str
   })]);
 }
 
-test('financial movements serialize across authenticated connections and duplicate requests post once', async () => {
+test('financial movements serialize across authenticated connections and duplicate requests post once', { tag: '@race' }, async () => {
   const owner = await provision('api-ledger-concurrent');
   const second = localClient();
   expect((await second.auth.signInWithPassword(owner.credentials)).error?.code).toBeUndefined();
@@ -56,7 +56,7 @@ test('financial movements serialize across authenticated connections and duplica
   expect(ledger.data.map((entry: { sequence: string }) => entry.sequence)).toEqual(['6', '5', '4', '3', '2', '1']);
 });
 
-test('racing journal retries preserve ownership keys and settle each trade once', async () => {
+test('racing journal retries preserve ownership keys and settle each trade once', { tag: '@race' }, async () => {
   const owner = await provision('api-ledger-replay-race');
   const second = localClient();
   expect((await second.auth.signInWithPassword(owner.credentials)).error?.code).toBeUndefined();
@@ -79,7 +79,7 @@ test('racing journal retries preserve ownership keys and settle each trade once'
   await expectBalance(owner.client, account, '4200.00');
 });
 
-test('opposing transfers avoid deadlocks and an overflowing destination rolls back both accounts', async () => {
+test('opposing transfers avoid deadlocks and an overflowing destination rolls back both accounts', { tag: '@race' }, async () => {
   const owner = await provision('api-ledger-transfer');
   const second = localClient();
   expect((await second.auth.signInWithPassword(owner.credentials)).error?.code).toBeUndefined();

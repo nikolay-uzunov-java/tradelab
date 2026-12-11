@@ -3,13 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, realpath, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
+if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
 const origin = (port) => 'http://127.0.0.1:' + port;
 const safeEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
@@ -121,7 +123,10 @@ async function prepare() {
   workspace = await mkdtemp(join(tmpdir(), 'tradelab-test-'));
   const dir = join(workspace, 'supabase');
   await mkdir(dir);
-  await cp(join(root, 'supabase', 'migrations'), join(dir, 'migrations'), { recursive: true });
+  await cp(join(root, 'supabase', 'migrations'), join(dir, 'migrations'), {
+    recursive: true,
+    filter: (source) => !beforeJournalPage || basename(source) !== '202612110001_journal_date_page.sql',
+  });
   await cp(join(root, 'supabase', 'templates'), join(dir, 'templates'), { recursive: true });
   const config = {
     project_id: project,
@@ -130,6 +135,7 @@ async function prepare() {
     local_smtp: { enabled: true, port: ports.mail },
     auth: {
       enabled: true, site_url: origin(ports.app), enable_signup: true, enable_anonymous_sign_ins: false, minimum_password_length: 12,
+      ...(mode === 'session' ? { jwt_expiry: 45 } : {}),
       rate_limit: { email_sent: 100, sign_in_sign_ups: 200, token_verifications: 200, token_refresh: 200 },
       email: {
         enabled: true, enable_confirmations: true, max_frequency: '1s',
@@ -235,7 +241,7 @@ async function confirmationReady(env) {
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql']) {
+  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });
@@ -244,22 +250,42 @@ async function database() {
   const [bootstrap, remainder] = upgrade.split('-- APPLY BASE MIGRATIONS --');
   const [fixture, assertions] = remainder.split('-- APPLY TRADE MANAGEMENT MIGRATION --');
   const migrations = ['202612090001_profiles_accounts.sql', '202612100001_strategy_builder.sql',
-    '202612100002_trading_journal.sql', '202612100003_trade_management.sql', '202612100004_balance_ledger.sql'];
-  const [accounts, strategies, journal, management, ledger] = await Promise.all(migrations.map((migration) =>
+    '202612100002_trading_journal.sql', '202612100003_trade_management.sql', '202612100004_balance_ledger.sql',
+      '202612100005_trade_templates.sql', '202612100006_trade_record_retry.sql', '202612110001_journal_date_page.sql'];
+  const [accounts, strategies, journal, management, ledger, templates, tradeRetry, journalPage] = await Promise.all(migrations.map((migration) =>
     readFile(join(root, 'supabase', 'migrations', migration), 'utf8')));
   const psql = ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   await command('docker', psql, { input: 'create database tradelab_upgrade;' });
   const [accountsTests, journalTests, managementTests, ledgerUpgrade] = await Promise.all(
     ['accounts.sql', 'trades.sql', 'trade_management.sql', 'ledger_upgrade.sql'].map((file) =>
       readFile(join(root, 'supabase', 'tests', file), 'utf8')));
+  const lastUpgrade = await readFile(join(root, 'supabase', 'tests', 'template_upgrade.sql'), 'utf8');
+  const [presets, finalAssertions] = lastUpgrade.split('-- APPLY RECORD RETRY AND JOURNAL PAGE MIGRATIONS --');
   await command('docker', [...psql, '-d', 'tradelab_upgrade'], {
     input: [bootstrap, accounts, strategies, journal, fixture, management, assertions, 'reset role;',
       accountsTests, journalTests, managementTests,
       "update public.trading_accounts set current_balance = 1250.75 where id = '00000000-0000-4000-8000-000000000102';",
-      ledger, ledgerUpgrade].join('\n'),
+      ledger, ledgerUpgrade, templates, presets, tradeRetry, journalPage, finalAssertions].join('\n'),
   });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
+}
+
+async function benchmark() {
+  await checkWorkspace();
+  const container = 'supabase_db_' + project;
+  const psql = ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
+  const run = async (file, variables = []) =>
+    command('docker', [...psql, ...variables], { input: await readFile(join(root, 'supabase', 'benchmarks', file)) });
+  await command('docker', [...psql, '-At'], { input: "select version(), current_setting('shared_buffers');" });
+  await run('core_setup.sql');
+  let first = 1;
+  for (const count of [100, 1000, 10000]) {
+    await timed('Seed ' + count + ' synthetic trades', () => run('core_seed.sql', ['-v', 'first=' + first, '-v', 'last=' + count]));
+    await run('core_measure.sql', ['-qAt', '-v', 'count=' + count]);
+    first = count + 1;
+  }
+  await run('core_plans.sql', ['-U', 'supabase_admin', '-d', 'postgres']);
 }
 
 async function browser(env) {
@@ -275,7 +301,8 @@ async function browser(env) {
   });
   app.on('error', () => {});
   await ready(origin(ports.app) + '/login');
-  await command(process.execPath, [playwright, 'test', '--project=e2e', ...(mode === 'headed' ? ['--headed'] : [])], { env });
+  const projectName = mode === 'session' ? 'session' : 'e2e';
+  await command(process.execPath, [playwright, 'test', '--project=' + projectName, ...(mode === 'headed' ? ['--headed'] : [])], { env });
 }
 
 try {
@@ -290,11 +317,14 @@ try {
   await timed('Disposable Supabase startup', prepare);
   const env = await status();
   if (mode === 'db' || mode === 'all') await timed('Database regressions', database);
-  if (mode !== 'db') await timed('Local Auth confirmation readiness', () => confirmationReady(env));
-  if (mode === 'integration' || mode === 'all') {
-    await timed('Real Supabase API integration', () => command(process.execPath, [playwright, 'test', '--project=integration'], { env }));
+  if (mode === 'benchmark') await timed('Core performance baseline', benchmark);
+  if (['all', 'integration', 'e2e', 'headed', 'races', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
+  if (['integration', 'all', 'races'].includes(mode)) {
+    const args = ['test', '--project=integration'];
+    if (mode === 'races') args.push('--grep', '@race', '--repeat-each=3');
+    await timed('Real Supabase API integration', () => command(process.execPath, [playwright, ...args], { env }));
   }
-  if (['e2e', 'headed', 'all'].includes(mode)) await timed('Browser scenarios', () => browser(env));
+  if (['e2e', 'headed', 'all', 'session'].includes(mode)) await timed('Browser scenarios', () => browser(env));
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Test infrastructure failed.');
   process.exitCode = 1;
