@@ -56,6 +56,29 @@ test('financial movements serialize across authenticated connections and duplica
   expect(ledger.data.map((entry: { sequence: string }) => entry.sequence)).toEqual(['6', '5', '4', '3', '2', '1']);
 });
 
+test('racing journal retries preserve ownership keys and settle each trade once', async () => {
+  const owner = await provision('api-ledger-replay-race');
+  const second = localClient();
+  expect((await second.auth.signInWithPassword(owner.credentials)).error?.code).toBeUndefined();
+  const account = await createAccount(owner.client);
+  const strategy = await createStrategy(owner.client);
+  const input = tradeInput(account, strategy.id);
+  for (let batch = 0; batch < 32; batch++) {
+    const win = crypto.randomUUID();
+    const loss = crypto.randomUUID();
+    const responses = await Promise.all([
+      record(owner.client, win, input),
+      record(second, win, input),
+      record(second, loss, { ...input, exits: [portion('100', '3', 'sl')] }),
+    ]);
+    expect(responses.map(({ error }) => error?.code)).toEqual([undefined, undefined, undefined]);
+    expect(responses.map(({ data }) => data)).toEqual([win, win, loss]);
+  }
+  expect((await owner.client.from('trades').select('id')).data).toHaveLength(64);
+  expect((await owner.client.from('account_ledger').select('id')).data).toHaveLength(65);
+  await expectBalance(owner.client, account, '4200.00');
+});
+
 test('opposing transfers avoid deadlocks and an overflowing destination rolls back both accounts', async () => {
   const owner = await provision('api-ledger-transfer');
   const second = localClient();

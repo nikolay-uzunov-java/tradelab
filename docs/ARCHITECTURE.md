@@ -30,6 +30,12 @@ PostgreSQL owns both the authoritative net P&L and its financial posting. An acc
 
 Manual movement RPCs lock one account. Trade operations lock the trade before acquiring account locks. Transfers acquire both account locks in UUID order using `FOR NO KEY UPDATE`, compatible with foreign-key key-share locks. The ledger appends a sequence under the account lock, updates the balance cache in the same transaction and checks the previous chain tail before posting. Ledger history and reconciliation use caller privileges and RLS. The application uses ordinary authenticated Supabase credentials.
 
+## Phase 2.5
+
+Templates reuse the journal's risk and target validation, strategy selector, exact decimal parsing and existing recording RPC. The template schema contains only reusable configuration. Creating a template from an active trade extracts an explicit allowlist. Inline save reads the same configuration fields from the new-trade form and leaves the draft in place.
+
+Loading uses one owner-scoped read RPC to retrieve the configuration, referenced strategy version and actual account balance together. Latest account settings are used only for the explicit default-risk action. The loaded input remains independent of the stored template. Version switches retain selections by stable identity and report changed, removed and new rules. The draft must have an explicit outcome on each active target before journal recording. Template requests leave the ledger untouched. The journal write RPC arbitrates concurrent inserts across every trade uniqueness constraint before validating the existing request digest.
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

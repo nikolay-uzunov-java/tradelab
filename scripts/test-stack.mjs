@@ -201,10 +201,41 @@ async function ready(url, headers = {}, accepted = [200]) {
   throw new Error('A local test service did not become ready on port ' + new URL(url).port + '.');
 }
 
+async function confirmationReady(env) {
+  await checkWorkspace();
+  // Auth may deliver the default email before its custom template is loaded.
+  // Probe with isolated users so scenario fixtures always receive the configured link.
+  for (let attempt = 0; attempt < 5 && !interrupted; attempt++) {
+    const email = 'readiness-' + randomUUID() + '@example.test';
+    const response = await fetch(origin(ports.api) + '/auth/v1/signup', {
+      method: 'POST',
+      headers: { apikey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password: randomUUID() + 'aA1!' }),
+      signal: AbortSignal.timeout(5000), redirect: 'error',
+    });
+    await response.body?.cancel();
+    if (!response.ok) throw new Error('Local Auth could not start a confirmation readiness probe.');
+
+    const lookup = encodeURIComponent('to:' + email + ' subject:"Confirm your TradeLab email"');
+    const end = Date.now() + 4000;
+    while (!interrupted && Date.now() < end) {
+      try {
+        const message = await fetch(origin(ports.mail) + '/view/latest.html?query=' + lookup, {
+          signal: AbortSignal.timeout(2000), redirect: 'error',
+        });
+        if (message.ok && (await message.text()).includes(origin(ports.app) + '/auth/confirm?token_hash=')) return;
+        if (!message.ok) await message.body?.cancel();
+      } catch { /* Retry only the disposable Mailpit endpoint. */ }
+      await delay(250);
+    }
+  }
+  throw new Error('Local Auth did not deliver the configured confirmation template.');
+}
+
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['strategies.sql', 'balance_ledger.sql']) {
+  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });
@@ -259,6 +290,7 @@ try {
   await timed('Disposable Supabase startup', prepare);
   const env = await status();
   if (mode === 'db' || mode === 'all') await timed('Database regressions', database);
+  if (mode !== 'db') await timed('Local Auth confirmation readiness', () => confirmationReady(env));
   if (mode === 'integration' || mode === 'all') {
     await timed('Real Supabase API integration', () => command(process.execPath, [playwright, 'test', '--project=integration'], { env }));
   }

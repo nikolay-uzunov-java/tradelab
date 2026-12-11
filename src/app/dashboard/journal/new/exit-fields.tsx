@@ -1,4 +1,5 @@
 import { exitOutcomes, type ExitDraft } from '@/lib/trades';
+import { TargetPlanFields } from '../target-plan-fields';
 
 export function ExitFields({ target, index, single, change }: {
   target: ExitDraft; index: number; single: boolean; change: (patch: Partial<ExitDraft>) => void;
@@ -8,17 +9,13 @@ export function ExitFields({ target, index, single, change }: {
     <fieldset className="strategy-rule form-grid">
       <legend>TP{index + 1}</legend>
       <div className="journal-fields">
-        <label>Allocation (%)
-          <input name={prefix + 'allocation_pct'} value={target.allocation_pct} readOnly={single} required
-            inputMode="decimal" maxLength={40} onChange={(event) => change({ allocation_pct: event.target.value })} /></label>
-        <label>Planned RR
-          <input name={prefix + 'planned_rr'} value={target.planned_rr} required inputMode="decimal" maxLength={40}
-            onChange={(event) => change({ planned_rr: event.target.value })} /></label>
+        <TargetPlanFields target={target} index={index} single={single} change={change} />
         <label>Target price
           <input name={prefix + 'take_profit_price'} value={target.take_profit_price} inputMode="decimal" maxLength={40}
             onChange={(event) => change({ take_profit_price: event.target.value })} /></label>
         <label>Exit result
-          <select name={prefix + 'outcome'} value={target.outcome} onChange={(event) => change({ outcome: event.target.value, actual_r: '' })}>
+          <select name={prefix + 'outcome'} value={target.outcome} required onChange={(event) => change({ outcome: event.target.value, actual_r: '' })}>
+            <option value="">Select an exit result</option>
             {Object.entries(exitOutcomes).map(([outcome, label]) => <option key={outcome} value={outcome}>{label}</option>)}
           </select></label>
         {(target.outcome === 'tp' || target.outcome === 'custom') && <label>Actual realized R

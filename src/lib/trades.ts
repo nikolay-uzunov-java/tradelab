@@ -15,7 +15,7 @@ export type TradeOptions = {
   accounts: { id: string; name: string; current_balance: string; default_risk_pct: string }[];
   strategies: { id: string; name: string; archived: boolean; current_version: number }[];
 };
-export type TradeStrategy = { id: string; version: number; versions: number[]; rules: Rule[] };
+export type TradeStrategy = { id: string; name: string; archived: boolean; current_version: number; version: number; versions: number[]; rules: Rule[] };
 
 export function displayDecimal(value: string) {
   return value.includes('.') ? value.replace(/0+$/, '').replace(/\.$/, '') : value;
@@ -41,29 +41,51 @@ function price(value: string, label: string) {
   return parsed.toFixed();
 }
 
-export function calculateTrade(draft: FinancialDraft) {
-  const balance = amount(draft.balance_before, 'Balance before trade', 16, 2);
-  const riskPct = amount(draft.risk_pct, 'Risk percentage', 3, 12);
+export function readRiskPercentage(value: string) {
+  const riskPct = amount(value, 'Risk percentage', 3, 12);
   if (riskPct.gt(100)) throw new Error('Risk percentage must be between 0 and 100.');
-  const fees = amount(draft.fees, 'Fees', 16, 2);
-  const commissions = amount(draft.commissions, 'Commissions', 16, 2);
-  if (draft.exits.length < 1 || draft.exits.length > 2) throw new Error('Choose one or two active targets.');
+  return riskPct;
+}
 
+export function calculateRisk(balanceBefore: string, riskPercentage: string) {
+  const balance = amount(balanceBefore, 'Balance before trade', 16, 2);
+  const riskPct = readRiskPercentage(riskPercentage);
+  return { balance, riskPct, risk: balance.mul(riskPct).div(100) };
+}
+
+export type TargetPlan = Pick<ExitDraft, 'allocation_pct' | 'planned_rr'>;
+
+export function validateTargetPlan(targets: TargetPlan[]) {
+  if (targets.length < 1 || targets.length > 2) throw new Error('Choose one or two active targets.');
   let allocation = decimal('0');
-  let planned = decimal('0');
-  let grossR = decimal('0');
-  const exits = draft.exits.map((exit, index) => {
+  const plan = targets.map((exit, index) => {
     const target = 'TP' + (index + 1);
     const portion = amount(exit.allocation_pct, target + ' allocation', 3, 12);
     const rr = amount(exit.planned_rr, target + ' planned RR', 4, 12);
     if (!portion.gt(0) || portion.gt(100)) throw new Error(target + ' allocation must be greater than 0 and at most 100.');
     if (!rr.gt(0)) throw new Error(target + ' planned RR must be greater than zero.');
-    if (!Object.hasOwn(exitOutcomes, exit.outcome)) throw new Error('Choose a valid exit result.');
+    allocation = allocation.plus(portion);
+    return { portion, rr };
+  });
+  if (!allocation.eq(100)) throw new Error('Active allocations must add up to exactly 100%.');
+  return plan;
+}
+
+export function calculateTrade(draft: FinancialDraft) {
+  const { balance, riskPct, risk } = calculateRisk(draft.balance_before, draft.risk_pct);
+  const fees = amount(draft.fees, 'Fees', 16, 2);
+  const commissions = amount(draft.commissions, 'Commissions', 16, 2);
+  const plan = validateTargetPlan(draft.exits);
+  let planned = decimal('0');
+  let grossR = decimal('0');
+  const exits = draft.exits.map((exit, index) => {
+    const target = 'TP' + (index + 1);
+    const { portion, rr } = plan[index];
+    if (!Object.hasOwn(exitOutcomes, exit.outcome)) throw new Error('Choose an actual exit result for ' + target + '.');
     const actual = exit.outcome === 'custom' || (exit.outcome === 'tp' && exit.actual_r.trim()) ?
       amount(exit.actual_r, target + ' realized R', 4, 12, exit.outcome !== 'custom') : null;
     const realized = exit.outcome === 'sl' ? decimal('-1') : exit.outcome === 'be' ? decimal('0') : actual ?? rr;
     const fraction = portion.div(100);
-    allocation = allocation.plus(portion);
     planned = planned.plus(fraction.mul(rr));
     grossR = grossR.plus(fraction.mul(realized));
     return {
@@ -72,8 +94,6 @@ export function calculateTrade(draft: FinancialDraft) {
     };
   });
 
-  if (!allocation.eq(100)) throw new Error('Active allocations must add up to exactly 100%.');
-  const risk = balance.mul(riskPct).div(100);
   const gross = risk.mul(grossR);
   const net = decimal(roundUsd(gross.minus(fees).minus(commissions)));
   const ratio = (value: typeof net, denominator: typeof net) =>
@@ -96,7 +116,7 @@ function readField(form: FormData, key: string) {
   return value;
 }
 
-function text(form: FormData, key: string, label: string, max: number, optional = false) {
+export function readTradeText(form: FormData, key: string, label: string, max: number, optional = false) {
   const value = readField(form, key).replace(/^[\s\u0085]+|[\s\u0085]+$/g, '');
   if ((!optional && !value) || [...value].length > max || value.includes('\0')) {
     throw new Error(label + (optional ? ' must contain at most ' : ' is required and must contain at most ') + max + ' characters.');
@@ -115,7 +135,7 @@ function dateTime(value: string, timestamp: boolean) {
   return date;
 }
 
-export function readTrade(form: FormData) {
+export function readTradeConfiguration(form: FormData) {
   const accountId = form.get('account_id');
   const strategyId = form.get('strategy_id');
   const version = strategyNumber(form.get('strategy_version'));
@@ -128,6 +148,37 @@ export function readTrade(form: FormData) {
   });
   const direction = form.get('direction');
   if (direction !== 'long' && direction !== 'short') throw new Error('Choose Long or Short.');
+  return {
+    account_id: accountId, strategy_id: strategyId, strategy_version: version,
+    rule_ids: [...new Set(ruleIds)].sort(), direction,
+    instrument: readTradeText(form, 'instrument', 'Instrument', 80),
+    session_name: readTradeText(form, 'session_name', 'Trading session', 80),
+    higher_timeframe: readTradeText(form, 'higher_timeframe', 'Higher timeframe', 40),
+    lower_timeframe: readTradeText(form, 'lower_timeframe', 'Lower timeframe', 40),
+  };
+}
+
+export function readActiveTargetPlan(form: FormData): TargetPlan[] {
+  const targets = readField(form, 'target_count');
+  if (targets !== '1' && targets !== '2') throw new Error('Choose one or two active targets.');
+  return Array.from({ length: Number(targets) }, (_, index) => {
+    const field = (key: string) => readField(form, 'tp' + (index + 1) + '_' + key);
+    return {
+      allocation_pct: targets === '1' ? '100' : field('allocation_pct'),
+      planned_rr: field('planned_rr'),
+    };
+  });
+}
+
+function readActiveTargets(form: FormData): ExitDraft[] {
+  return readActiveTargetPlan(form).map((target, index) => {
+    const field = (key: string) => readField(form, 'tp' + (index + 1) + '_' + key);
+    return { ...target, outcome: field('outcome'), actual_r: field('actual_r'), take_profit_price: field('take_profit_price') };
+  });
+}
+
+export function readTrade(form: FormData) {
+  const configuration = readTradeConfiguration(form);
   const tradeDate = readField(form, 'trade_date');
   dateTime(tradeDate, false);
   const entry = readField(form, 'entry_at');
@@ -146,29 +197,16 @@ export function readTrade(form: FormData) {
     throw new Error('Exit must be at or after entry, and the UTC timestamps must match the entered duration.');
   }
 
-  const targets = readField(form, 'target_count');
-  if (targets !== '1' && targets !== '2') throw new Error('Choose one or two active targets.');
-  const exits = Array.from({ length: Number(targets) }, (_, index) => {
-    const field = (key: string) => readField(form, 'tp' + (index + 1) + '_' + key);
-    return {
-      allocation_pct: targets === '1' ? '100' : field('allocation_pct'),
-      planned_rr: field('planned_rr'), outcome: field('outcome'),
-      actual_r: field('actual_r'), take_profit_price: field('take_profit_price'),
-    };
-  });
   const financial = calculateTrade({
     balance_before: readField(form, 'balance_before'), risk_pct: readField(form, 'risk_pct'),
-    fees: readField(form, 'fees'), commissions: readField(form, 'commissions'), exits,
+    fees: readField(form, 'fees'), commissions: readField(form, 'commissions'), exits: readActiveTargets(form),
   });
 
   return {
-    ...financial.input, account_id: accountId, strategy_id: strategyId, strategy_version: version,
-    rule_ids: [...new Set(ruleIds)].sort(), trade_date: tradeDate, direction,
-    instrument: text(form, 'instrument', 'Instrument', 80), session_name: text(form, 'session_name', 'Trading session', 80),
+    ...financial.input, ...configuration, trade_date: tradeDate,
     entry_price: price(readField(form, 'entry_price'), 'Entry price'), stop_price: price(readField(form, 'stop_price'), 'Stop-loss price'),
-    notes: text(form, 'notes', 'Notes', 8000, true) || null, outcome_label: text(form, 'outcome_label', 'Outcome label', 80),
-    higher_timeframe: text(form, 'higher_timeframe', 'Higher timeframe', 40),
-    lower_timeframe: text(form, 'lower_timeframe', 'Lower timeframe', 40),
+    notes: readTradeText(form, 'notes', 'Notes', 8000, true) || null,
+    outcome_label: readTradeText(form, 'outcome_label', 'Outcome label', 80),
     duration_days: days, duration_hours: hours, duration_minutes: minutes,
     entry_at: entry ? entry + ':00Z' : null, exit_at: exit ? exit + ':00Z' : null,
   };

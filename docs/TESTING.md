@@ -29,7 +29,7 @@ On Linux the commands are `npm ci`, `npx playwright install --with-deps chromium
 
 Each Docker-backed run validates that Docker uses a local Unix socket or Windows named pipe and that the test ports are free. It copies only migrations and email templates into a fresh OS temporary workspace marked with a unique project ID. The runner verifies the project and marker before startup, running SQL or cleanup. It checks all returned endpoints and confirms Docker binds PostgreSQL, the API and Mailpit exclusively to their assigned loopback ports on the disposable network. It stops only that project and removes only its disposable data. A conflicting port or invalid endpoint fails the run before seeding. No hosted project is linked, and no database reset is issued against an existing project.
 
-The runner does not copy or modify the owner's `.env.local`. Browser tests build a separate copy of the app using the local project URL and publishable key. Normal test access uses per-scenario users registered and confirmed through real Auth and Mailpit, with separate client sessions and browser contexts. IDs and local credentials exist only at runtime. Database regression SQL uses the isolated container's local administrator, while integration and browser assertions use ordinary credentials. The app receives no service-role key, SMTP secret or database password.
+The runner does not copy or modify the owner's `.env.local`. Browser tests build a separate copy of the app using the local project URL and publishable key. The runner checks that local Auth delivers the configured confirmation link to a disposable readiness recipient before starting API or browser scenarios. Normal test access uses per-scenario users registered and confirmed through real Auth and Mailpit, with separate client sessions and browser contexts. IDs and local credentials exist only at runtime. Database regression SQL uses the isolated container's local administrator, while integration and browser assertions use ordinary credentials. The app receives no service-role key, SMTP secret or database password.
 
 ## Failures and regressions
 
@@ -39,7 +39,7 @@ Add fast Vitest coverage for pure calculations and validation. Put table constra
 
 ## CI and hosted smoke checks
 
-GitHub Actions runs lint, typecheck, Vitest, production build, database, integration and Chromium checks on pushes and pull requests. The Linux runner starts an ephemeral Supabase environment. Only safe diagnostic artifacts are uploaded on failure. CI uses no hosted Supabase credentials and deploys nothing.
+GitHub Actions runs lint, typecheck, Vitest, production build, database, integration and Chromium checks on pushes and pull requests. The Ubuntu 24.04 runner starts an ephemeral Supabase environment. The workflow pins the runner image family so Chromium's system packages stay consistent across pushes and pull requests. Only safe diagnostic artifacts are uploaded on failure. CI uses no hosted Supabase credentials and deploys nothing.
 
 Hosted smoke checks remain useful after an approved migration or provider configuration change. Verify real email deliverability, the production-like SMTP IP authorization policy and callback URLs, and one representative journal write with a dedicated test account. The project owner previously reported successful hosted Phase 2.2 migration and manual verification of single and two target trades, historical versions, fees, commissions, timeframes and duration. Brevo support ticket #5722478 remains outstanding for production.
 
@@ -51,3 +51,14 @@ The ledger API suite uses ordinary JWTs and separate authenticated clients for a
 2. Apply only the reviewed Phase 2.4 migration to the approved development project. Check the original account amounts and historical trade revisions. Confirm the ledger shows a separate migration adjustment where balances differ and the old trade reads **Legacy unsettled**.
 3. In a separate test account, open at $1,000, deposit $500, record $150 net P&L, edit to $196.75, delete, restore, record a $50 loss and withdraw $150. Compare the history's ending balance of $1,496.75 with the account summary. Verify one revision or movement per operation.
 4. Only for the old trade known to be unposted, confirm and settle. Verify the revision and the single new ledger movement. Confirm another user cannot load that account's history. Use the supported correction workflow for any test records that need reversal.
+
+## Trade template coverage
+
+The SQL suite checks exact decimal precision, immutable strategy references, duplicate request replay, write rollback, owner isolation and the absence of trade and ledger writes during template management. API tests add concurrent edits with independent authenticated clients, filtering and stable pagination. The ledger replay regression races 32 pairs of identical journal requests alongside distinct trades, checking successful replies, exact movement counts and the reconciled balance. Browser tests cover creation, duplication, deletion, rule remapping across versions, protection for unsaved drafts, inline capture and capture from an active trade. The independent financial regression starts from a refreshed $1,500 balance with saved 5% risk and verifies $75 risk, $225 net P&L at 3R and a final $1,725 balance.
+
+## Approved hosted trade template smoke test
+
+1. After owner approval and review of migration history, apply `202612100005_trade_templates.sql` followed by `202612100006_trade_record_retry.sql` to the approved development project. Use a dedicated test user and USD account. Save a single-target preset with 5% risk at 3R while the account has $1,000.
+2. Record a $500 deposit and change the account default risk to 2%. Load the preset. Verify $1,500 historical balance, $75 monetary risk and a blank exit outcome. Verify 2% is applied only through the explicit default-risk action. Return to the saved 5% before recording.
+3. Choose Take Profit and record the completed trade at zero costs. Verify $225 net P&L and $1,725 current balance. Capture a template from this trade and verify a reloaded draft has blank outcomes, prices and notes. Confirm one settlement movement for the trade.
+4. Publish a new strategy version with a renamed, removed and new rule. Verify the preset remains on its saved version, retained selections match stable IDs, and new rules stay unselected when switching. Archive the strategy and verify access to the saved version. Use a second dedicated user to confirm the template is private.

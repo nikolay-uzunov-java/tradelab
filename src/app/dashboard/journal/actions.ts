@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import type { FormFeedback } from '@/lib/auth-input';
 import { accountsPath } from '@/lib/ledger';
 import { isStrategyId } from '@/lib/strategies';
-import { journalPath, readTrade, type TradeStrategy } from '@/lib/trades';
+import { journalPath, readTrade, type TradeOptions, type TradeStrategy } from '@/lib/trades';
 import { requireUser } from '@/lib/supabase/server';
 
 export async function loadTradeStrategy(id: string, version: number | null): Promise<TradeStrategy | null> {
@@ -13,6 +13,14 @@ export async function loadTradeStrategy(id: string, version: number | null): Pro
   if (!isStrategyId(id) || (version !== null && (!Number.isInteger(version) || version < 1 || version > 2147483647))) return null;
   const { data, error } = await client.rpc('journal_strategy', { p_id: id, p_version: version });
   return error ? null : data as TradeStrategy | null;
+}
+
+export async function loadTradeAccount(id: string): Promise<TradeOptions['accounts'][number] | null> {
+  const client = await requireUser();
+  if (!isStrategyId(id)) return null;
+  const { data, error } = await client.from('trading_account_details')
+    .select('id,name,current_balance,default_risk_pct').eq('id', id).maybeSingle();
+  return error ? null : data as TradeOptions['accounts'][number] | null;
 }
 
 export async function saveTrade(id: string, edit: { revision: number; requestId: string } | null,

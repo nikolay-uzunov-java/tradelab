@@ -30,9 +30,15 @@ A newly recorded trade posts its authoritative net P&L to the selected account. 
 
 The migration preserves existing account balances and labels the difference between initial and current balance as a migration adjustment. Existing trades remain financially inactive until the owner explicitly confirms that an active trade's P&L has never been reflected in the account. Past revisions retain the original trade metrics.
 
-## Templates and analytics
+## Trade templates
 
-Create, update, load and delete named templates. Save account, strategy, selected rules, instrument, direction, timeframes, risk and TP settings. Read the latest account balance when loading. Realized outcome, fees, notes and duration are excluded.
+Create, view, edit, duplicate, delete and load named templates with optional descriptions. The Templates list supports search, account and strategy filters, sorting and pagination. Templates store account, instrument, direction, session, risk, timeframes, exact strategy version, selected rule identities and the plan for one or two active targets. Use an active trade or a new trade draft as a starting point. The template description is independent of trade notes.
+
+On load, default the historical balance to the account's latest actual balance and keep the saved risk. The user can explicitly load the current account default risk. A negative actual balance leaves the historical balance empty for valid nonnegative input. Show warnings for archived strategies and newer versions. A version switch retains matching rule IDs, drops unavailable rules and leaves new rules unselected.
+
+Templates omit historical money values, trade dates, timestamps, duration, prices, realized outcomes and R, fees, notes and results. A loaded draft starts with today's UTC date, zero costs and zero duration, and requires a separately chosen outcome for every active target. Warn before replacing a changed draft. Recording a completed trade uses the normal journal and settlement workflow.
+
+## Analytics
 
 The dashboard reports net P&L, percentage returns, win rate, profit factor, expectancy, maximum drawdown, average planned RR, an equity curve, recent trades and strategy performance. Strategy Lab groups historical results by fulfilled rule count, exact combination, individual rule, higher and lower timeframes, combined rule/timeframe combinations, TP1 and TP2 hit rates, RR, duration, sessions, instruments and Long/Short direction. Show monetary and percentage returns and realized R. Deterministic conclusions always show sample sizes and flag insufficient data, selection bias and overfitting. Historical performance provides no guarantee of future results.
 

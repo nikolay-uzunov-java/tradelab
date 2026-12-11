@@ -115,6 +115,16 @@ Migration `supabase/migrations/202612100004_balance_ledger.sql` preserves existi
 
 Run `npm.cmd run test:all` for the isolated migration upgrade, SQL, real Supabase API and browser checks. Hosted application of the migration requires owner approval. After approval, the [hosted smoke checklist](docs/TESTING.md#approved-hosted-balance-ledger-smoke-test) covers the stored balance and legacy settlement separately.
 
+## Trade templates
+
+Use **Templates** to create, view, edit, duplicate or delete a named setup. Search by name, instrument or saved strategy name, or filter by account and strategy. Select **Use template** or load a template inside **New trade**. Save reusable configuration directly from the trade form or use **Save as template** on an active trade.
+
+Loading fetches the latest actual account balance and keeps the saved risk percentage. Use **Load current account default risk** to replace the percentage explicitly. The exact strategy version remains selected even when archived or superseded. Switching versions keeps selected stable rule IDs that still exist and shows changed, removed and new rules.
+
+The journal initializes the trade date to today (UTC), clears actual outcomes and starts fees, commissions and duration at zero. Choose every active exit outcome before recording. The existing journal transaction applies the completed trade to the ledger. Template operations leave trade history and account balances intact.
+
+Run `npm.cmd run test:all` for the template SQL, real Supabase API and browser checks. Hosted application of `202612100005_trade_templates.sql` and `202612100006_trade_record_retry.sql` requires owner approval. Apply them in that order. Follow the [hosted template checklist](docs/TESTING.md#approved-hosted-trade-template-smoke-test) after approval.
+
 ## GitHub and Vercel integration
 
 The Supabase GitHub integration uses the repository root and `supabase/migrations`. This repo includes Supabase CLI configuration with seeding disabled. Leave **Automatic branching** and **Deploy to production** disabled during Phase 1 review. When preview migrations are explicitly approved, connect this repository in the development project's GitHub integration and enable branching only for the intended test environment. Check the target's migration history first. Keep production auto-deploy disabled during integration testing.
