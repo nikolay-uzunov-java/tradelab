@@ -143,6 +143,10 @@ Phase 3.1 adds read-only journal statistics, ledger-based account performance an
 
 Overview presents the journal metrics and individual account performance from the Phase 3.1 engine. Select an account or explicitly choose account types, apply a UTC period, and narrow the journal with trade filters. The realized account section uses the account and posting dates. The four performance views distinguish journal P&L, posted trading P&L, actual balance and the cash-flow-adjusted index. Strategy and recent-trade links retain the active journal scope. See the [analytics and dashboard specification](docs/ANALYTICS_SPECIFICATION.md#phase-32-dashboard).
 
+## Strategy Lab
+
+Choose a strategy and account scope to compare individual rules, observed exact combinations, selected rule counts and historical versions. Combination Explorer supports exact and contains matching, with a matching-position drill-down. See the [Strategy Lab specification](docs/STRATEGY_LAB.md).
+
 ## Permanent documentation
 
 - [Product specification](docs/PRODUCT_SPECIFICATION.md)

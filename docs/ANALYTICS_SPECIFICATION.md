@@ -132,3 +132,7 @@ Windows, Node.js 22.23.2, PostgreSQL 17.12 in Docker with 128 MB shared buffers.
 | Node.js type-wide composition | 1.290 / 1.691 · 16,354 B | 9.044 / 11.284 · 36,173 B | 84.870 / 145.070 · 36,710 B |
 
 The metadata time measures both SQL reads together, while the actual server calls them concurrently. The two report reads for a single account can also run concurrently. The Node.js payload column includes the server-side report and derived bounded chart model to show the size of the computed envelope. Only chart inputs and filter options are passed to client components. The command measures SQL and calculation rather than page latency.
+
+## Phase 3.3 Strategy Lab
+
+Strategy Lab extends the journal analysis with full-population ranking, rule sample differences, custom exact and contains matches, version comparison and matching-position pages. The [Strategy Lab specification](STRATEGY_LAB.md) defines eligibility, ranking, interpretation, limits and its benchmark baseline.

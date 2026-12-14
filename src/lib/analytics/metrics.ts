@@ -30,7 +30,7 @@ class Average {
 }
 
 /** Input order is the canonical snapshot order. Groups must preserve this order. */
-export function tradingMetrics(trades: readonly AnalyticsTrade[]) {
+export function tradingMetrics(trades: readonly AnalyticsTrade[], { exactUsdExpectancy = false } = {}) {
   const eligible = trades.length;
   const wins = new Average(), losses = new Average();
   const planned = new Average(), gross = new Average(), net = new Average();
@@ -91,7 +91,7 @@ export function tradingMetrics(trades: readonly AnalyticsTrade[]) {
     payoffRatio: wins.count && losses.count
       ? quotient(wins.sum.mul(losses.count), losses.sum.abs().mul(wins.count), wins.count + losses.count)
       : undefinedMetric('requires_wins_and_losses', wins.count + losses.count),
-    usdExpectancy: quotient(total, eligible, eligible, true), netRExpectancy: averageNetR,
+    usdExpectancy: quotient(total, eligible, eligible, !exactUsdExpectancy), netRExpectancy: averageNetR,
     averagePlannedRr: planned.result(), averageGrossR: gross.result(), averageNetR,
     averageTradeReturnPct: returns.result(), averageDurationMinutes: duration.result(),
     fees: roundUsd(fees), commissions: roundUsd(commissions), totalCosts: roundUsd(fees.plus(commissions)),

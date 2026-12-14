@@ -54,6 +54,10 @@ The Overview page authenticates in a server-only data access layer, loads owner-
 
 The filtered Journal route reuses the Overview scope parser and snapshot ordering for bounded 30-row projection pages. The ordinary Journal routes and search remain available. Native Canvas draws the sampled series from a small client view model. Native controls provide chart selection and keyboard access with text, exact point values and endpoints. The page uses existing typography and layout tokens, wraps controls at narrow widths and stacks labelled data cells into rows on tablet and mobile.
 
+## Phase 3.3
+
+Strategy Lab composes a single authorized journal snapshot into a selected research view. It groups observed canonical selections, indexes rule eligibility by historical version, and ranks complete eligible groups before returning a bounded page. The Explorer and version comparator can read immutable owner-scoped metadata through existing RLS. Drill-down uses the same canonical snapshot order and the matching predicate of its parent group. See the [Strategy Lab specification](STRATEGY_LAB.md).
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

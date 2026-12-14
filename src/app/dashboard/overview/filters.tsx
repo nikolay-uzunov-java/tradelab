@@ -10,15 +10,33 @@ type Options = { accounts: Omit<DashboardOptions['accounts'][number], 'current_b
 const textFilters = [['instrument', 'Instrument', 80], ['session', 'Trading session', 80],
   ['htf', 'Higher timeframe', 40], ['ltf', 'Lower timeframe', 40]] as const;
 
-export function OverviewFilters({ options, values }: { options: Options; values?: DashboardQuery['values'] }) {
+export function OverviewFilters({ options, values, action = dashboardPath, requireStrategy = false, hidden = [] }: {
+  options: Options; values?: DashboardQuery['values']; action?: string;
+  requireStrategy?: boolean; hidden?: readonly (readonly [string, string])[];
+}) {
   const [scope, setScope] = useState(values?.account ?? '');
   const [period, setPeriod] = useState(values?.preset ?? 'all');
   const [strategy, setStrategy] = useState(values?.strategy ?? '');
   const selected = options.strategies.find((item) => item.id === strategy);
-  const expanded = values && Boolean(values.strategy || values.instrument || values.session || values.htf ||
+  const expanded = values && Boolean((!requireStrategy && values.strategy) || values.instrument || values.session || values.htf ||
     values.ltf || values.direction || values.settlement !== 'all');
+  const strategyFields = <>
+    <label>Strategy <select name="strategy" value={strategy} required={requireStrategy} onChange={(event) => setStrategy(event.target.value)}>
+      <option value="">{requireStrategy ? 'Select a strategy' : 'All strategies'}</option>
+      {options.strategies.map((item) =>
+        <option value={item.id} key={item.id}>{item.name}{item.archived ? ' (archived)' : ''}</option>)}
+    </select></label>
+    <label>Exact strategy version
+      <input key={strategy} name="version" type="number" min={1} max={selected?.current_version}
+        disabled={!selected} defaultValue={strategy === values?.strategy ? values?.version : undefined}
+        placeholder={selected ? 'All versions (1–' + selected.current_version + ')' : 'Choose a strategy'} />
+    </label>
+  </>;
   return (
-    <form method="get" action={dashboardPath} className={'panel ' + styles.filters} aria-label="Overview filters">
+    <form method="get" action={action} className={'panel ' + styles.filters}
+      aria-label={requireStrategy ? 'Strategy Lab filters' : 'Overview filters'}>
+      {hidden.map(([key, value]) => <input type="hidden" name={key} value={value} key={key + ':' + value} />)}
+      {requireStrategy && <div className={styles.secondaryFilters}>{strategyFields}</div>}
       <div className={styles.mainFilters}>
         <label>Account scope
           <select name="account" value={scope} onChange={(event) => setScope(event.target.value)} required>
@@ -35,7 +53,7 @@ export function OverviewFilters({ options, values }: { options: Options; values?
         </label>
         <div className={styles.actions}>
           <button type="submit">Apply filters</button>
-          <Link href={dashboardPath}>Reset</Link>
+          <Link href={action}>Reset</Link>
         </div>
       </div>
       <fieldset hidden={scope !== 'types'} disabled={scope !== 'types'} className={styles.typeFilters}>
@@ -52,16 +70,7 @@ export function OverviewFilters({ options, values }: { options: Options; values?
       <details open={expanded} className={styles.advanced}>
         <summary>Trade filters</summary>
         <div className={styles.secondaryFilters}>
-          <label>Strategy <select name="strategy" value={strategy} onChange={(event) => setStrategy(event.target.value)}>
-            <option value="">All strategies</option>
-            {options.strategies.map((item) =>
-              <option value={item.id} key={item.id}>{item.name}{item.archived ? ' (archived)' : ''}</option>)}
-          </select></label>
-          <label>Exact strategy version
-            <input key={strategy} name="version" type="number" min={1} max={selected?.current_version}
-              disabled={!selected} defaultValue={strategy === values?.strategy ? values?.version : undefined}
-              placeholder={selected ? 'All versions (1–' + selected.current_version + ')' : 'Choose a strategy'} />
-          </label>
+          {!requireStrategy && strategyFields}
           <label>Direction <select name="direction" defaultValue={values?.direction ?? ''}>
             <option value="">All directions</option><option value="long">Long</option><option value="short">Short</option>
           </select></label>

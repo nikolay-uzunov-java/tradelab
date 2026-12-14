@@ -47,7 +47,7 @@ export function dashboardPeriod(preset: Preset, from?: string, to?: string, now 
 export function readDashboardQuery(params: JournalParams, options: DashboardOptions, now?: Date) {
   function read(key: string) {
     const value = params[key];
-    if (Array.isArray(value)) throw new Error('Use one value per Overview filter.');
+    if (Array.isArray(value)) throw new Error('Use one value per scope filter.');
     return value?.trim() || undefined;
   }
 
