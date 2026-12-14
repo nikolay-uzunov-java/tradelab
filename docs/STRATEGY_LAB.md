@@ -39,3 +39,45 @@ Version 1 has A and B. Version 2 renames A while retaining the UUID, removes B a
 | C | 2 | 2, +$50, 50% wins | 0, undefined expectancy and win rate | 4 |
 
 There are six observed exact combinations. Exact A has −$50, Contains A has +$200 and Exact A+B has +$100. The zero-, one- and two-rule partitions total $0, −$100 and +$250. Versions 1 and 2 contribute $100 and $50 respectively.
+
+## Local benchmark
+
+The guarded `npm.cmd run benchmark:strategy-lab` command uses disposable Supabase on loopback. PostgreSQL seeds 100, 1,000 and 10,000 positions per strategy, with two strategies and separate accounts. Each strategy has two versions with 16 rules per version. The next version renames one rule, retains 14 IDs and replaces two definitions. One dataset repeats up to 24 exact selections. The stress dataset uses a different observed combination for each position. Positions vary by date, direction, instrument, partial exits and offsetting fees. The benchmark analyzes observed positions.
+
+One first and 15 warm observations are collected per case. The SQL measurement runs the authorized journal snapshot and measures its uncompressed JSON. The calculation measurement starts from one already parsed snapshot and includes the same report composition used by the page. The second drill-down page is tested where the dataset permits it. The chart column measures serialized point props. Other views render result rows on the server. These local measurements cover SQL and report computation. The Chromium suite verifies browser behavior separately.
+
+## Measured results
+
+The final run took 160.6 seconds on Windows with Node.js 22.23.2 and Docker PostgreSQL 17.12 with 128 MB shared buffers. Each cell reports warm median / p95 in milliseconds, followed by maximum uncompressed bytes. SQL bytes describe the input snapshot. The remaining bytes describe the computed report before rendering.
+
+### Repeated selections
+
+24, 24, 24 observed combinations at the three dataset sizes.
+
+| Operation | 100 positions | 1,000 positions | 10,000 positions |
+| --- | ---: | ---: | ---: |
+| SQL snapshot | 4.440 / 5.225 · 80,190 B | 27.668 / 30.011 · 774,084 B | 294.314 / 333.086 · 7,711,962 B |
+| Overview | 1.662 / 2.205 · 11,011 B | 6.774 / 7.894 · 22,639 B | 65.538 / 72.866 · 22,917 B |
+| Individual rules | 5.522 / 6.516 · 40,419 B | 38.926 / 41.768 · 41,429 B | 965.489 / 1060.925 · 41,796 B |
+| Exact grouping and net-R ranking | 1.605 / 2.017 · 25,580 B | 6.367 / 7.462 · 26,125 B | 162.319 / 206.351 · 26,376 B |
+| Contains and eligible reference | 1.466 / 1.847 · 27,456 B | 10.158 / 11.874 · 27,527 B | 256.152 / 289.245 · 28,734 B |
+| Rule counts | 0.871 / 1.078 · 9,922 B | 6.765 / 7.518 · 10,670 B | 214.830 / 260.619 · 10,830 B |
+| Version comparison | 0.712 / 1.088 · 4,846 B | 6.573 / 7.119 · 4,911 B | 220.610 / 254.166 · 4,983 B |
+| Contains drill-down page | 0.031 / 0.049 · 8,048 B | 0.166 / 0.195 · 8,046 B | 2.525 / 3.595 · 8,048 B |
+
+### Distinct combinations
+
+100, 1,000, 10,000 observed combinations at the three dataset sizes.
+
+| Operation | 100 positions | 1,000 positions | 10,000 positions |
+| --- | ---: | ---: | ---: |
+| SQL snapshot | 4.206 / 4.493 · 84,736 B | 29.319 / 30.595 · 890,226 B | 324.229 / 377.439 · 9,485,766 B |
+| Overview | 0.644 / 1.019 · 11,011 B | 6.087 / 6.457 · 22,639 B | 179.023 / 243.887 · 22,917 B |
+| Individual rules | 4.566 / 4.814 · 38,426 B | 39.348 / 43.838 · 38,421 B | 1072.733 / 1154.010 · 38,284 B |
+| Exact grouping and net-R ranking | 2.394 / 2.963 · 25,583 B | 24.977 / 27.748 · 31,070 B | 749.465 / 869.720 · 38,605 B |
+| Contains and eligible reference | 1.356 / 2.207 · 30,248 B | 11.523 / 11.926 · 36,439 B | 285.425 / 398.472 · 43,460 B |
+| Rule counts | 0.818 / 1.114 · 14,128 B | 7.222 / 7.546 · 20,462 B | 206.642 / 253.887 · 21,822 B |
+| Version comparison | 0.698 / 0.869 · 4,834 B | 6.475 / 6.839 · 4,899 B | 178.099 / 211.814 · 4,971 B |
+| Contains drill-down page | 0.028 / 0.029 · 7,935 B | 0.058 / 0.072 · 7,937 B | 2.857 / 3.978 · 7,939 B |
+
+The Overview's chart props measured 4,031, 9,502, 9,741 bytes, respectively. Rule, combination, version and trade views use server-rendered result rows. Their figures and tables need no separate chart-data payload. The drill-down now applies membership and projects the requested trade page without rebuilding subgroup and reference metrics. At 10,000 trades its median dropped from 123.707 ms to 2.525 ms with repeated selections, and from 120.024 ms to 2.857 ms with distinct combinations. SQL snapshot cost is measured separately.
