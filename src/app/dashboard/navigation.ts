@@ -1,5 +1,4 @@
 export const plannedSections = {
-  backtesting: 'Backtesting',
   calendar: 'Calendar',
 } as const;
 
@@ -9,7 +8,7 @@ export const navigation = [
   ['strategies', 'Strategy Builder'],
   ['strategy-lab', 'Strategy Lab'],
   ['advanced-analytics', 'Advanced Analytics'],
-  ['backtesting', plannedSections.backtesting],
+  ['backtesting', 'Backtesting'],
   ['calendar', plannedSections.calendar],
   ['accounts', 'Accounts'],
   ['templates', 'Templates'],

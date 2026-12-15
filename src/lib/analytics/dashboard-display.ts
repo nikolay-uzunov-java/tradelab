@@ -56,7 +56,7 @@ function points(items: readonly ChartPoint[]) {
   return items.map(({ at, value }) => ({ at, value }));
 }
 
-export function buildChartSeries(journal: DashboardJournal | null, account: Account | null, ledgerUnavailable?: string): ChartSeries[] {
+export function buildChartSeries(journal: Pick<DashboardJournal, 'journal' | 'sample'> | null, account: Account | null, ledgerUnavailable?: string): ChartSeries[] {
   const series: ChartSeries[] = [];
   if (journal) {
     series.push({

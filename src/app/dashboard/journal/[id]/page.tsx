@@ -54,7 +54,7 @@ export default async function ViewTrade({ params, searchParams }: {
           <p className="muted">{trade.deleted_at ? 'Deleted' : 'Active'} · Revision {trade.revision}</p>
           {!trade.deleted_at && <>
             <Link className="button" href={href + '/edit'}>Edit trade</Link>
-            <Link href={templatesPath + '/new?trade=' + id}>Save as template</Link>
+            {trade.fixed_risk_amount == null && <Link href={templatesPath + '/new?trade=' + id}>Save as template</Link>}
           </>}
           <TradeStatus key={trade.revision} id={id} revision={trade.revision}
             requestId={randomUUID()} deleted={Boolean(trade.deleted_at)} />
@@ -87,7 +87,9 @@ export default async function ViewTrade({ params, searchParams }: {
               <div><dt>Ledger</dt><dd><Link href={'/dashboard/accounts/' + trade.account_id}>Financial history</Link></dd></div>
             </>}
             <div><dt>Balance before trade</dt><dd><Usd value={trade.balance_before} /></dd></div>
-            <div><dt>Risk percentage</dt><dd>{displayDecimal(trade.risk_pct)}%</dd></div>
+            {trade.fixed_risk_amount != null && <div><dt>Risk mode</dt><dd>Fixed USD</dd></div>}
+            <div><dt>{trade.fixed_risk_amount != null ? 'Implied risk percentage' : 'Risk percentage'}</dt>
+              <dd>{displayDecimal(trade.risk_pct)}%</dd></div>
             <div><dt>Fees</dt><dd><Usd value={trade.fees} /></dd></div>
             <div><dt>Commissions</dt><dd><Usd value={trade.commissions} /></dd></div>
           </dl>

@@ -24,7 +24,8 @@
     "benchmark:core": "node scripts/test-stack.mjs benchmark",
     "benchmark:analytics": "node scripts/test-stack.mjs benchmark-analytics",
     "benchmark:strategy-lab": "node scripts/test-stack.mjs benchmark-lab",
-    "benchmark:advanced-analytics": "node scripts/test-stack.mjs benchmark-advanced"
+    "benchmark:advanced-analytics": "node scripts/test-stack.mjs benchmark-advanced",
+    "benchmark:backtesting": "node scripts/test-stack.mjs benchmark-backtesting"
   },
   "dependencies": {
     "@next/env": "16.5.1",

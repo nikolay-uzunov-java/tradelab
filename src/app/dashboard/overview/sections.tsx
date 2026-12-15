@@ -77,7 +77,7 @@ export function OverviewKpis({ journal, query, account, ledgerError }: {
   </>;
 }
 
-export function Distribution({ report }: { report: DashboardJournal | null }) {
+export function Distribution({ report }: { report: Pick<DashboardJournal, 'metrics'> | null }) {
   const metrics = report?.metrics;
   const outcomes = metrics ? [
     { label: 'Winning', count: metrics.wins, rate: metrics.winRatePct, tone: 'positive' },
@@ -133,7 +133,7 @@ function DrawdownDetails({ label, drawdown, unit, pointUnit, recovery }: {
   </div>;
 }
 
-export function Drawdowns({ journal, account }: { journal: DashboardJournal | null; account: Account | null }) {
+export function Drawdowns({ journal, account }: { journal: Pick<DashboardJournal, 'sample' | 'journal'> | null; account: Account | null }) {
   const adjusted = account?.tradingPerformance.adjusted;
   return <section className={'panel ' + styles.section} aria-labelledby="drawdowns-title">
     <header className={styles.sectionHeader}><h2 id="drawdowns-title">Drawdown &amp; recovery</h2><p>Peaks and troughs from full series</p></header>
@@ -155,7 +155,7 @@ export function Drawdowns({ journal, account }: { journal: DashboardJournal | nu
   </section>;
 }
 
-export function DetailedStats({ report }: { report: DashboardJournal }) {
+export function DetailedStats({ report }: { report: Pick<DashboardJournal, 'metrics'> }) {
   const m = report.metrics;
   const rows = [
     amount('Positive net P&L', m.positiveNetPnl), amount('Absolute losing P&L', m.absoluteNegativeNetPnl),

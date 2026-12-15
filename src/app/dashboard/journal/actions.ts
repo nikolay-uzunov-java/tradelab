@@ -40,6 +40,7 @@ export async function saveTrade(id: string, edit: { revision: number; requestId:
   if (error?.code === '22003') return { message: 'A resulting account balance or trade amount exceeds the supported USD range.' };
   if (error?.code === 'TL006') return { message: 'The account needs ledger reconciliation before settlement.' };
   if (error?.code === 'TL003') return { message: 'This form was already used. Open a new trade form to record another position.' };
+  if (error?.code === 'TL011') return { message: 'This Backtesting project is closed. Reopen it before recording a new position.' };
   if (error?.code === '23503' || error?.code === '42501') {
     return { message: 'Check the selected account, strategy version and fulfilled rules.' };
   }
