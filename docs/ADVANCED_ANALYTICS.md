@@ -55,13 +55,14 @@ The six-position acceptance fixture totals +$295.00 net, with 3 wins, 2 losses a
 ## Benchmark methodology
 
 Run `npm.cmd run benchmark:advanced-analytics` with Docker Desktop running. The guarded harness loads all migrations into disposable Supabase and seeds 100, 1,000 and 10,000 rows per strategy. It exercises two versions, recorded fees, one- and two-target trades, common timeframes and an observed high-cardinality fixture with many custom timeframe labels. SQL measures the authenticated RPC without network time. Node measures report composition on its parsed result. Each operation records the first observation and 15 warm observations with median and interpolated p95, and uncompressed bytes. Overview chart props are reported separately from the computed model. Browser behavior is measured by Chromium regression tests. The benchmark measures local SQL and engine computation. It provides no hosted latency or throughput estimate.
+
 ## Observed local results
 
 The complete run took 167.0 seconds on Windows with Node.js 22.23.2 and Docker PostgreSQL 17.12 with 128 MB shared buffers. Each result shows warm median / p95 in milliseconds, followed by maximum uncompressed bytes. The SQL rows measure one snapshot RPC per observation and its JSON result. Other rows measure calculation and serialization size of the computed view model. Report calculations use zero SQL queries on the parsed snapshot. Only the Overview series sends chart props. Those props measured 4,031 bytes at 100 positions, 9,502 bytes at 1,000 positions and 9,741 bytes at 10,000 positions in both datasets. The table, heatmap and drill-down markup rendered by the server is outside the payload estimate.
 
 ### Repeated rule selections with common timeframes
 
-84 combined groups and 3 HTF × 4 LTF labels at 100 positions. 84 combined groups and 3 HTF × 4 LTF labels at 1,000 positions. 84 combined groups and 3 HTF × 4 LTF labels at 10,000 positions. In each size, 25% of positions have two exits.
+Each dataset has 84 combined groups and 3 HTF × 4 LTF labels. Two exits are present in 25% of positions.
 
 | Operation | 100 positions | 1,000 positions | 10,000 positions |
 | --- | ---: | ---: | ---: |
@@ -77,7 +78,7 @@ The complete run took 167.0 seconds on Windows with Node.js 22.23.2 and Docker P
 
 ### Distinct selections with custom timeframes
 
-100 combined groups and 53 HTF × 71 LTF labels at 100 positions. 1,000 combined groups and 53 HTF × 71 LTF labels at 1,000 positions. 10,000 combined groups and 53 HTF × 71 LTF labels at 10,000 positions. In each size, 25% of positions have two exits.
+The datasets have 100, 1,000 and 10,000 combined groups. Each has 53 HTF × 71 LTF labels and two exits in 25% of positions.
 
 | Operation | 100 positions | 1,000 positions | 10,000 positions |
 | --- | ---: | ---: | ---: |
