@@ -1,4 +1,5 @@
 select set_config('benchmark.first', :'first', false), set_config('benchmark.last', :'last', false);
+select set_config('benchmark.advanced', :'advanced', false);
 do $$
 declare
   scenario text;
@@ -28,7 +29,11 @@ begin
         'account_id', account_id, 'strategy_id', strategy, 'strategy_version', version_number,
         'instrument', case when i % 2 = 0 then 'BTC/USD' else 'ETH/USD' end,
         'trade_date', date '2024-01-01' + i % 731, 'direction', case when i % 2 = 0 then 'long' else 'short' end,
-        'session_name', 'Synthetic', 'outcome_label', 'Synthetic', 'higher_timeframe', '4h', 'lower_timeframe', '5m',
+        'session_name', 'Synthetic', 'outcome_label', 'Synthetic',
+        'higher_timeframe', case when not current_setting('benchmark.advanced')::boolean then '4h'
+          when scenario = 'stress' then 'Structure ' || i % 53 else (array['1h','4h','1D'])[i % 3 + 1] end,
+        'lower_timeframe', case when not current_setting('benchmark.advanced')::boolean then '5m'
+          when scenario = 'stress' then 'Entry ' || i % 71 else (array['1m','5m','15m','1M'])[i % 4 + 1] end,
         'duration_days', 0, 'duration_hours', 0, 'duration_minutes', i % 60, 'balance_before', '1000',
         'risk_pct', '2', 'fees', '0.50', 'commissions', '0.20', 'rule_ids', selected, 'exits', exits));
     end loop;

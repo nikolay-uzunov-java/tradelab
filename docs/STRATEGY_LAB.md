@@ -2,6 +2,8 @@
 
 ## Scope and views
 
+Open Advanced Analytics for timeframe, target, duration, RR, session, instrument, direction and combined research with compatible filters preserved. Strategy Lab remains the workspace for historical rule comparisons and definition changes. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md).
+
 Strategy Lab uses the existing journal snapshot and financial engine. Select an owned active or archived strategy and either one account or an explicit set of account types. The sole account can be selected automatically. All versions or one exact historical version can contribute. UTC periods, instrument, direction, session, HTF, LTF and settlement filters follow the Dashboard contract. Active legacy unsettled positions are included under All active trades. The results describe journal history.
 
 The five views are Overview, Individual Rules, Rule Combinations, Rule Count and Version Comparison. Overview is the scope baseline. Historical strategy links point to exact saved versions. The rule-count chart shows the groups on the current table page with counts beside values. Its bars use signed decimal values. Its text and table expose undefined and no-loss results. A zero-rule position is eligible.

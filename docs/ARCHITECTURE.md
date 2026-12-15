@@ -58,6 +58,10 @@ The filtered Journal route reuses the Overview scope parser and snapshot orderin
 
 Strategy Lab composes a single authorized journal snapshot into a selected research view. It groups observed canonical selections, indexes rule eligibility by historical version, and ranks complete eligible groups before returning a bounded page. The Explorer and version comparator can read immutable owner-scoped metadata through existing RLS. Drill-down uses the same canonical snapshot order and the matching predicate of its parent group. See the [Strategy Lab specification](STRATEGY_LAB.md).
 
+## Phase 3.4
+
+Advanced Analytics verifies identity and reuses the authenticated Dashboard scope reader. Each view composes one journal snapshot. The build reuses exact-decimal metrics, rank ordering, canonical drill-down and historical rule matching. The incremental RPC extends targets inside the same statement snapshot. Advanced Analytics uses zero ledger queries. Only bounded chart props go to the cumulative chart client. The heatmap, comparisons and observed group rows render on the server. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md).
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.

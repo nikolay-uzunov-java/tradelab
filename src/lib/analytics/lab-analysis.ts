@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { canonicalRules, compareRules, indexRules, partitionJournal, sampleInfo } from './groups';
 import { journalAnalytics } from './journal';
-import { defined, number, quotient, ratio, tradingMetrics } from './metrics';
+import { defined, number, ratio, tradingMetrics } from './metrics';
 import { retrospectiveJournal } from './series';
 import type { AnalyticsTrade, HistoricalVersion, JournalSnapshot, Metric } from './types';
 import { recentJournalTrades } from './dashboard';
@@ -71,6 +71,21 @@ export function compareRank(left: Metric, right: Metric, order: LabQuery['order'
 }
 
 const compareKey = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+
+export function rankObservedGroups<T extends { identity: string; trades: readonly AnalyticsTrade[] }>(
+  groups: readonly T[], query: Pick<LabQuery, 'sort' | 'order'>, useExitTime: boolean,
+) {
+  return groups.map((group) => {
+    const metrics = query.sort === 'trades' || query.sort === 'drawdown' ? null : labMetrics(group.trades);
+    const journal = query.sort === 'drawdown' && group.trades.length
+      ? retrospectiveJournal(group.trades, useExitTime) : null;
+    const ranking = metrics ? rankedMetric(metrics, query.sort) : query.sort === 'trades'
+      ? defined(String(group.trades.length), group.trades.length)
+      : journal ? defined(journal.drawdownUsd.maximum.amount, group.trades.length)
+        : { state: 'undefined' as const, reason: 'no_eligible_denominator', eligible: 0 };
+    return { group, metrics, journal, ranking };
+  }).sort((a, b) => compareRank(a.ranking, b.ranking, query.order) || compareKey(a.group.identity, b.group.identity));
+}
 const distinctVersions = (trades: readonly AnalyticsTrade[]) =>
   [...new Set(trades.map((trade) => trade.strategy_version))].sort((a, b) => a - b);
 
@@ -181,16 +196,7 @@ export function composeStrategyLab(snapshot: JournalSnapshot, strategy: string, 
   const bySize = query.tab === 'combinations' && query.size !== undefined
     ? groups.filter((group) => group.key.length - 1 === query.size) : groups;
   const qualified = bySize.filter((group) => group.trades.length >= query.min);
-  const ranked = qualified.map((group) => {
-    const metrics = query.sort === 'trades' || query.sort === 'drawdown' ? null : labMetrics(group.trades);
-    const journal = query.sort === 'drawdown' && group.trades.length
-      ? retrospectiveJournal(group.trades, snapshot.use_exit_time) : null;
-    const ranking = metrics ? rankedMetric(metrics, query.sort) : query.sort === 'trades'
-      ? defined(String(group.trades.length), group.trades.length)
-      : journal ? defined(journal.drawdownUsd.maximum.amount, group.trades.length) :
-        { state: 'undefined' as const, reason: 'no_eligible_denominator', eligible: 0 };
-    return { group, metrics, journal, ranking };
-  }).sort((a, b) => compareRank(a.ranking, b.ranking, query.order) || compareKey(a.group.identity, b.group.identity));
+  const ranked = rankObservedGroups(qualified, query, snapshot.use_exit_time);
   const offset = (query.groupPage - 1) * labGroupPageSize;
   const rows = ranked.slice(offset, offset + labGroupPageSize).map(({ group, metrics, journal }) => {
     const first = Number(group.key[1]);

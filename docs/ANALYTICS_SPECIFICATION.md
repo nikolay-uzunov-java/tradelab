@@ -11,6 +11,8 @@ Phase 3.1 provides a server-side engine for the Dashboard, Strategy Lab, Advance
 - One position counts once. Partial exits contribute to target denominators and use the persisted, position-level weighted results for P&L and R.
 - Journal order is ascending trade date. If every eligible trade has an exit timestamp, use it for same-date ordering. Creation timestamp and trade UUID resolve all remaining ties. The ordering policy is reevaluated when filters change the eligible sample. Group subsets retain snapshot order.
 
+Phase 3.4 extends the target payload with exact allocation, planned RR and realized R decimal strings. The additions retain existing target position and outcome fields and travel with the same statement snapshot. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md) for intervals, scopes, eligibility and performance.
+
 ## Trading metrics
 
 Let N be the number of eligible positions, W the number with positive stored net P&L, L the number with negative stored net P&L, and Z the number with zero net P&L. Let G be the sum of positive net P&L and D the absolute sum of negative net P&L. Use authoritative `net_pnl` after fees and commissions. Outcome labels are descriptive.

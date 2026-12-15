@@ -36,7 +36,7 @@ export function canonicalRules(ids: readonly string[]) {
   return [...new Set(ids.map((id) => id.toLowerCase()))].sort();
 }
 
-function values(trade: AnalyticsTrade, dimension: GroupDimension): readonly (string | number)[] {
+export function journalGroupValues(trade: AnalyticsTrade, dimension: GroupDimension): readonly (string | number)[] {
   switch (dimension) {
     case 'strategy': return [trade.strategy_id];
     case 'strategy_version': return [trade.strategy_id, trade.strategy_version];
@@ -62,9 +62,9 @@ function summarize(trades: readonly AnalyticsTrade[], threshold: number, exactUs
 }
 
 export function partitionJournal(snapshot: JournalSnapshot, dimension: GroupDimension) {
-  const groups = new Map<string, { key: ReturnType<typeof values>; trades: AnalyticsTrade[] }>();
+  const groups = new Map<string, { key: ReturnType<typeof journalGroupValues>; trades: AnalyticsTrade[] }>();
   for (const trade of snapshot.trades) {
-    const key = values(trade, dimension);
+    const key = journalGroupValues(trade, dimension);
     const identity = JSON.stringify(key);
     const group = groups.get(identity);
     if (group) group.trades.push(trade);

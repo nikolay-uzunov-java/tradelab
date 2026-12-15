@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { accountTypes } from '@/lib/accounts';
+import { advancedPath } from '@/lib/analytics/advanced-query';
 import { analyticsError } from '@/lib/analytics/dashboard-display';
-import { settlementOptions } from '@/lib/analytics/dashboard-query';
+import { dashboardHref, settlementOptions } from '@/lib/analytics/dashboard-query';
 import { labHref, labPath, labTabs, type LabTab } from '@/lib/analytics/lab-query';
 import { readStrategyLab } from '@/lib/analytics/lab-server';
 import type { JournalParams } from '@/lib/journal-query';
@@ -52,6 +53,7 @@ function ResearchResults({ result: { scope, lab: query, report, options, picker 
       <span>{label}</span><span>{scope.period.date_from ? scope.period.date_from + ' to ' + scope.period.date_to + ' UTC' : 'All time · UTC'}</span>
       <span>{settlementOptions[scope.values.settlement]}</span><span>{report.eligible} eligible positions</span></p>
     {!scope.account && <p className="muted">Contributing account types {report.accountTypes.map((type) => accountTypes[type]).join(', ') || 'None'}</p>}
+    <Link href={advancedPath + dashboardHref(scope).slice('/dashboard'.length)}>Analyze trading conditions</Link>
     <nav aria-label="Strategy Lab views" className={styles.tabs}>
       {(Object.entries(labTabs) as [LabTab, string][]).map(([tab, title]) => <Link key={tab} prefetch={false}
         aria-current={query.tab === tab ? 'page' : undefined}

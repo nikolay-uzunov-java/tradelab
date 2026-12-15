@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 3.4 Advanced Analytics
+
+- Added journal research views for timeframes, planned and realized reward, partial exits, duration, sessions, instruments, direction and combined observations.
+- Added a paginated timeframe heatmap, exact-decimal rankings, historical rule matching, sample filters and reconciled group membership.
+- Extended the read-only journal snapshot with exact position allocation, planned RR and realized R per target.
+- Added populated migration, API and Chromium checks and an isolated performance benchmark.
+
 ## Phase 3.3 Strategy Lab
 
 - Added research views for rules, exact combinations, selected rule counts and versions using the shared journal analytics.

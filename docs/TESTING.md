@@ -86,3 +86,9 @@ The SQL suite checks exact decimal precision, immutable strategy references, dup
 ## Phase 3.3 Strategy Lab checks
 
 The reference strategy uses independent expected values for six positions over two versions. Vitest verifies matching, rankings and bounded drill-downs. The isolated API and Chromium suites verify the authenticated data path, version selection, historical exclusions and owner isolation. Chromium creates local responsive screenshots under the ignored `test-results/strategy-lab/` directory. Run `npm.cmd run benchmark:strategy-lab` separately to seed and measure realistic and stress distributions in a disposable Supabase stack.
+
+## Phase 3.4 Advanced Analytics checks
+
+`npm.cmd run test:all` covers the independent six-position fixture, exit decimal strings on fresh and populated installations, rule and interval eligibility, full-population ranking, scoped membership, and real Auth, PostgreSQL and Chromium scenarios. Local Chromium screenshots at 1440, 768 and 375 pixels are written under the ignored `test-results/advanced-analytics/` directory. Run `npm.cmd run benchmark:advanced-analytics` separately with Docker Desktop running. The benchmark uses only the guarded disposable Supabase project. See the [methodology and results](ADVANCED_ANALYTICS.md#benchmark-methodology).
+
+After separate owner approval to apply the read-only migration to a development project, verify an owned account and archived strategy with existing one- and two-target trades. Compare the target detail with the existing journal exit record. Verify a timeframe pair and combined drill-down with identical filters and a second user's denied scope. Keep hosted configuration and production email security under the existing approval process.

@@ -111,3 +111,7 @@ Overview uses the existing security-invoker trading account details view and `jo
 ## Phase 3.3 Strategy Lab reads
 
 Strategy Lab reuses the Phase 3.1 journal snapshot and owner-scoped strategy version and rule reads. A strategy ID and exact version number identify the immutable version. A stable rule UUID identifies a rule across versions. No migration is required.
+
+## Phase 3.4 target details
+
+Migration `202612150001_analytics_target_details.sql` updates the journal snapshot RPC in place. Each target retains position and outcome and now includes `allocation_pct`, `planned_rr` and `realized_r` as decimal strings from the owner-aware exit join. The stable caller-privilege function retains its authentication check, empty search path and restricted grants. The statement gathers exits and current trade values together and keeps both snapshot bounds. It changes no tables or stored financial records. The test runner checks both fresh installation and populated upgrade.
