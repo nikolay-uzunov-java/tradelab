@@ -55,3 +55,40 @@ The six-position acceptance fixture totals +$295.00 net, with 3 wins, 2 losses a
 ## Benchmark methodology
 
 Run `npm.cmd run benchmark:advanced-analytics` with Docker Desktop running. The guarded harness loads all migrations into disposable Supabase and seeds 100, 1,000 and 10,000 rows per strategy. It exercises two versions, recorded fees, one- and two-target trades, common timeframes and an observed high-cardinality fixture with many custom timeframe labels. SQL measures the authenticated RPC without network time. Node measures report composition on its parsed result. Each operation records the first observation and 15 warm observations with median and interpolated p95, and uncompressed bytes. Overview chart props are reported separately from the computed model. Browser behavior is measured by Chromium regression tests. The benchmark measures local SQL and engine computation. It provides no hosted latency or throughput estimate.
+## Observed local results
+
+The complete run took 167.0 seconds on Windows with Node.js 22.23.2 and Docker PostgreSQL 17.12 with 128 MB shared buffers. Each result shows warm median / p95 in milliseconds, followed by maximum uncompressed bytes. The SQL rows measure one snapshot RPC per observation and its JSON result. Other rows measure calculation and serialization size of the computed view model. Report calculations use zero SQL queries on the parsed snapshot. Only the Overview series sends chart props. Those props measured 4,031 bytes at 100 positions, 9,502 bytes at 1,000 positions and 9,741 bytes at 10,000 positions in both datasets. The table, heatmap and drill-down markup rendered by the server is outside the payload estimate.
+
+### Repeated rule selections with common timeframes
+
+84 combined groups and 3 HTF × 4 LTF labels at 100 positions. 84 combined groups and 3 HTF × 4 LTF labels at 1,000 positions. 84 combined groups and 3 HTF × 4 LTF labels at 10,000 positions. In each size, 25% of positions have two exits.
+
+| Operation | 100 positions | 1,000 positions | 10,000 positions |
+| --- | ---: | ---: | ---: |
+| SQL snapshot | 7.223 / 8.285 · 92,965 B | 46.290 / 50.246 · 901,834 B | 407.417 / 469.455 · 8,980,462 B |
+| Overview | 2.197 / 3.194 · 11,023 B | 10.446 / 11.920 · 22,652 B | 87.281 / 97.576 · 22,931 B |
+| Timeframe heatmap | 2.585 / 2.880 · 19,897 B | 14.943 / 17.008 · 20,351 B | 130.639 / 268.516 · 20,646 B |
+| RR intervals ranked by net R | 1.420 / 2.412 · 2,058 B | 11.258 / 15.102 · 2,092 B | 174.977 / 211.611 · 2,125 B |
+| Recorded target outcomes | 2.280 / 2.532 · 6,456 B | 16.032 / 19.470 · 6,561 B | 260.963 / 343.538 · 6,664 B |
+| Duration and candles | 2.500 / 5.004 · 10,517 B | 14.104 / 21.100 · 10,676 B | 243.736 / 283.630 · 10,844 B |
+| Combined grouping and net-R ranking | 3.178 / 4.027 · 18,452 B | 10.234 / 10.641 · 18,740 B | 126.097 / 166.850 · 19,270 B |
+| Contains and combined groups | 0.733 / 1.082 · 18,299 B | 2.690 / 4.602 · 18,621 B | 34.972 / 52.504 · 19,063 B |
+| Exact membership and page | 0.526 / 1.016 · 2,535 B | 2.372 / 2.956 · 5,188 B | 22.662 / 32.079 · 9,944 B |
+
+### Distinct selections with custom timeframes
+
+100 combined groups and 53 HTF × 71 LTF labels at 100 positions. 1,000 combined groups and 53 HTF × 71 LTF labels at 1,000 positions. 10,000 combined groups and 53 HTF × 71 LTF labels at 10,000 positions. In each size, 25% of positions have two exits.
+
+| Operation | 100 positions | 1,000 positions | 10,000 positions |
+| --- | ---: | ---: | ---: |
+| SQL snapshot | 7.349 / 8.134 · 99,048 B | 46.420 / 49.405 · 1,033,391 B | 438.882 / 487.418 · 10,908,468 B |
+| Overview | 1.022 / 1.377 · 11,023 B | 9.627 / 11.063 · 22,652 B | 153.990 / 200.091 · 22,931 B |
+| Timeframe heatmap | 1.212 / 2.106 · 19,712 B | 6.149 / 7.473 · 22,126 B | 52.013 / 81.104 · 31,046 B |
+| RR intervals ranked by net R | 1.200 / 1.453 · 2,058 B | 10.936 / 12.086 · 2,092 B | 192.466 / 244.125 · 2,125 B |
+| Recorded target outcomes | 1.970 / 2.609 · 6,456 B | 14.995 / 16.033 · 6,561 B | 250.527 / 318.060 · 6,664 B |
+| Duration and candles | 2.229 / 4.433 · 10,505 B | 9.462 / 10.378 · 10,664 B | 184.429 / 213.265 · 10,830 B |
+| Combined grouping and net-R ranking | 4.170 / 5.053 · 18,660 B | 33.469 / 37.977 · 18,949 B | 728.769 / 830.239 · 19,002 B |
+| Contains and combined groups | 0.718 / 1.328 · 18,568 B | 3.099 / 3.890 · 18,767 B | 85.016 / 102.346 · 18,792 B |
+| Exact membership and page | 0.504 / 1.080 · 2,300 B | 5.546 / 14.177 · 2,311 B | 100.686 / 138.222 · 2,315 B |
+
+At 10,000 stress positions, around 10.9 MB of snapshot JSON and the ranking of 10,000 observed tuples dominate the work. The group model stays bounded after ranking. Drill-down skips ranking and unrelated statistics, but still evaluates membership within the authorized snapshot. Use narrower account, date or condition scopes for interactive exploration when the data volume grows. The two datasets exercise different group distributions, so the results measure scenario-specific costs.
