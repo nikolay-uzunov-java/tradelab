@@ -1,6 +1,6 @@
 # Product specification
 
-TradeLab is a commercial-ready trading journal centered on deterministic statistical optimization of each trader's strategies. The application uses a responsive navy and charcoal interface with teal controls, green gains, red losses and accessible typography. English and Bulgarian interfaces are planned. Navigation includes Overview, Trade Journal, Strategy Builder, Strategy Lab, Backtesting, Calendar, Accounts, Templates and Settings. Real accounts always start without generated trades.
+TradeLab is a commercial-ready trading journal centered on deterministic statistical optimization of each trader's strategies. The application uses a responsive navy and charcoal interface with teal controls, green gains, red losses and accessible typography. English and Bulgarian interfaces are planned. Navigation includes Overview, Trade Journal, Strategy Builder, Strategy Lab, Advanced Analytics, Backtesting, Calendar, Accounts, Templates and Settings. Real accounts always start without generated trades.
 
 Phase 1 includes email registration and confirmation, sign-in and sign-out, password recovery by email and authenticated password changes in Settings. Account balances and risk retain exact decimal precision. Risk inputs display only meaningful fractional digits.
 
@@ -40,13 +40,15 @@ Templates omit historical money values, trade dates, timestamps, duration, price
 
 ## Analytics
 
-The dashboard reports net P&L, percentage returns, win rate, profit factor, expectancy, maximum drawdown, average planned RR, an equity curve, recent trades and strategy performance. Strategy Lab groups historical results by fulfilled rule count, exact combination, individual rule, higher and lower timeframes, combined rule/timeframe combinations, TP1 and TP2 hit rates, RR, duration, sessions, instruments and Long/Short direction. Show monetary and percentage returns and realized R. Deterministic conclusions always show sample sizes and flag insufficient data, selection bias and overfitting. Historical performance provides no guarantee of future results.
+The dashboard reports net P&L, percentage returns, win rate, profit factor, expectancy, maximum drawdown, average planned RR, an equity curve, recent trades and strategy performance. Strategy Lab researches individual rules, selected rule count, exact combinations and historical versions. Advanced Analytics groups historical results by trading conditions and supports combined rule and timeframe analysis. Reports show monetary and percentage returns, realized R and sample sizes. Statistical guidance flags insufficient data, selection bias and overfitting. Historical performance provides no guarantee of future results.
 
 Phase 3.1 provides a shared read-only engine for these screens. Journal analysis defaults to active positions including unsettled legacy positions. Actual account results use posted ledger movements, with raw balance, trading P&L and cash-flow-adjusted returns presented separately. Account-type aggregation requires an explicit scope. The [analytics specification](ANALYTICS_SPECIFICATION.md) defines the data contract and the remaining multi-account performance limitation.
 
 Overview exposes the analytics engine via an explicit account or account-type selection, inclusive UTC period and trade filters. Account-level returns and drawdown use the posting period for a single account. Strategy summaries and the most recent eligible trades link to their original versions and the same journal scope. Chart points are sampled after finding full-series drawdowns, and sample warnings stay visible near the journal performance view.
 
 Strategy Lab supports rule-selected and eligible-unselected comparisons, observed exact combinations, custom exact and contains selection, rule counts and version comparisons. The results expose samples, excluded positions, historical definitions and exact trade membership. Ranking and minimum samples are user-controlled. See the [Strategy Lab specification](STRATEGY_LAB.md).
+
+Advanced Analytics covers independent HTF/LTF and pair reports with an observed-pair heatmap, planned and net R intervals, recorded target outcomes, duration with approximate fixed-interval candle counts, sessions, instruments and direction. Combined analysis supports up to three dimensions with exact observed groups, optional historical rule matching, ranking, samples and drill-down. It uses current eligible journal positions and preserves exact historical strategy and rule references. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md).
 
 ## Financial definitions
 

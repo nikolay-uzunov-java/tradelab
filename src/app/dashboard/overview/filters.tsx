@@ -10,9 +10,11 @@ type Options = { accounts: Omit<DashboardOptions['accounts'][number], 'current_b
 const textFilters = [['instrument', 'Instrument', 80], ['session', 'Trading session', 80],
   ['htf', 'Higher timeframe', 40], ['ltf', 'Lower timeframe', 40]] as const;
 
-export function OverviewFilters({ options, values, action = dashboardPath, requireStrategy = false, hidden = [] }: {
+export function OverviewFilters({ options, values, action = dashboardPath, requireStrategy = false, hidden = [], label,
+  strategyScopedHidden = [] }: {
   options: Options; values?: DashboardQuery['values']; action?: string;
-  requireStrategy?: boolean; hidden?: readonly (readonly [string, string])[];
+  requireStrategy?: boolean; hidden?: readonly (readonly [string, string])[]; label?: string;
+  strategyScopedHidden?: readonly (readonly [string, string])[];
 }) {
   const [scope, setScope] = useState(values?.account ?? '');
   const [period, setPeriod] = useState(values?.preset ?? 'all');
@@ -34,8 +36,10 @@ export function OverviewFilters({ options, values, action = dashboardPath, requi
   </>;
   return (
     <form method="get" action={action} className={'panel ' + styles.filters}
-      aria-label={requireStrategy ? 'Strategy Lab filters' : 'Overview filters'}>
+      aria-label={label ?? (requireStrategy ? 'Strategy Lab filters' : 'Overview filters')}>
       {hidden.map(([key, value]) => <input type="hidden" name={key} value={value} key={key + ':' + value} />)}
+      {strategy === values?.strategy && strategyScopedHidden.map(([key, value]) =>
+        <input type="hidden" name={key} value={value} key={key + ':' + value} />)}
       {requireStrategy && <div className={styles.secondaryFilters}>{strategyFields}</div>}
       <div className={styles.mainFilters}>
         <label>Account scope

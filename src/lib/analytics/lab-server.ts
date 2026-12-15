@@ -10,7 +10,7 @@ import type { HistoricalVersion } from './types';
 type Client = Extract<Awaited<ReturnType<typeof readDashboardContext>>, { state: 'value' }>['client'];
 type HistoricalRow = { version: number; rule_id: string; name: string; description?: string | null };
 
-async function historyRules(client: Client, strategy: string, definitions: boolean) {
+export async function historyRules(client: Client, strategy: string, definitions: boolean) {
   const size = 500;
   const rows: HistoricalRow[] = [];
   let bytes = 0;

@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -252,8 +252,8 @@ async function database() {
   const migrations = ['202612090001_profiles_accounts.sql', '202612100001_strategy_builder.sql',
     '202612100002_trading_journal.sql', '202612100003_trade_management.sql', '202612100004_balance_ledger.sql',
       '202612100005_trade_templates.sql', '202612100006_trade_record_retry.sql', '202612110001_journal_date_page.sql',
-      '202612110002_analytics_snapshots.sql'];
-  const [accounts, strategies, journal, management, ledger, templates, tradeRetry, journalPage, analytics] = await Promise.all(migrations.map((migration) =>
+    '202612110002_analytics_snapshots.sql', '202612150001_analytics_target_details.sql'];
+  const [accounts, strategies, journal, management, ledger, templates, tradeRetry, journalPage, analytics, targetDetails] = await Promise.all(migrations.map((migration) =>
     readFile(join(root, 'supabase', 'migrations', migration), 'utf8')));
   const psql = ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   await command('docker', psql, { input: 'create database tradelab_upgrade;' });
@@ -267,7 +267,8 @@ async function database() {
       accountsTests, journalTests, managementTests,
       "update public.trading_accounts set current_balance = 1250.75 where id = '00000000-0000-4000-8000-000000000102';",
       ledger, ledgerUpgrade, templates, presets, tradeRetry, journalPage, finalAssertions, analytics,
-      await readFile(join(root, 'supabase', 'tests', 'analytics_upgrade.sql'), 'utf8')].join('\n'),
+      await readFile(join(root, 'supabase', 'tests', 'analytics_upgrade.sql'), 'utf8'), targetDetails,
+      await readFile(join(root, 'supabase', 'tests', 'analytics_target_upgrade.sql'), 'utf8')].join('\n'),
   });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
@@ -306,17 +307,19 @@ async function benchmark() {
   await run(analytics ? 'analytics_plans.sql' : 'core_plans.sql', ['-U', 'supabase_admin', '-d', 'postgres']);
 }
 
-async function benchmarkStrategyLab() {
+async function benchmarkResearch() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
   const psql = ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   const run = async (file, variables = [], capture = false) => command('docker', [...psql, ...variables], {
     input: await readFile(join(root, 'supabase', 'benchmarks', file)), capture,
   });
-  const output = join(workspace, 'lab-benchmark');
+  const advanced = mode === 'benchmark-advanced';
+  const script = advanced ? 'advanced-benchmark' : 'lab-benchmark';
+  const output = join(workspace, script);
   await command(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'),
     '--module', 'commonjs', '--esModuleInterop', '--target', 'es2022', '--types', 'node', '--skipLibCheck',
-    '--strict', '--outDir', output, 'scripts/lab-benchmark.ts']);
+    '--strict', '--outDir', output, 'scripts/' + script + '.ts']);
   await symlink(join(root, 'node_modules'), join(output, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   await command('docker', [...psql, '-At'], { input: "select version(), current_setting('shared_buffers');" });
   await run('core_setup.sql');
@@ -324,10 +327,10 @@ async function benchmarkStrategyLab() {
   let first = 1;
   for (const count of [100, 1000, 10000]) {
     await timed('Seed ' + count + ' synthetic trades per strategy',
-      () => run('lab_seed.sql', ['-v', 'first=' + first, '-v', 'last=' + count]));
+      () => run('lab_seed.sql', ['-v', 'first=' + first, '-v', 'last=' + count, '-v', 'advanced=' + advanced]));
     await run('lab_measure.sql', ['-qAt', '-v', 'count=' + count]);
     const input = await run('lab_payload.sql', ['-qAt'], true);
-    await command(process.execPath, [join(output, 'scripts', 'lab-benchmark.js')], { input });
+    await command(process.execPath, [join(output, 'scripts', script + '.js')], { input });
     first = count + 1;
   }
 }
@@ -381,7 +384,8 @@ try {
   if (mode === 'db' || mode === 'all') await timed('Database regressions', database);
   if (mode === 'benchmark') await timed('Core performance baseline', benchmark);
   if (mode === 'benchmark-analytics') await timed('Analytics performance baseline', benchmark);
-  if (mode === 'benchmark-lab') await timed('Strategy Lab performance baseline', benchmarkStrategyLab);
+  if (mode === 'benchmark-lab') await timed('Strategy Lab performance baseline', benchmarkResearch);
+  if (mode === 'benchmark-advanced') await timed('Advanced Analytics performance baseline', benchmarkResearch);
   if (['all', 'integration', 'e2e', 'headed', 'races', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
   if (['integration', 'all', 'races'].includes(mode)) {
     const args = ['test', '--project=integration'];

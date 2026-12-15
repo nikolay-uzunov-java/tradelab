@@ -18,6 +18,14 @@ export type JournalFilters = Period & {
   settlement?: 'all' | 'settled' | 'legacy_unsettled';
 };
 
+export type AnalyticsTarget = {
+  position: number;
+  outcome: 'tp' | 'sl' | 'be' | 'custom';
+  allocation_pct?: string;
+  planned_rr?: string;
+  realized_r?: string;
+};
+
 export type AnalyticsTrade = {
   id: string;
   account_type: AccountType;
@@ -41,7 +49,7 @@ export type AnalyticsTrade = {
   commissions: string;
   settled: boolean;
   rule_ids: readonly string[];
-  targets: readonly { position: number; outcome: 'tp' | 'sl' | 'be' | 'custom' }[];
+  targets: readonly AnalyticsTarget[];
 };
 
 export type HistoricalVersion = {

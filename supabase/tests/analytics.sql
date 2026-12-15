@@ -36,6 +36,8 @@ begin
   result := public.analytics_journal_snapshot(account, null, '{"date_from":"2025-01-03","date_to":"2025-01-03",
     "settlement":"legacy_unsettled","instrument":" eth/usd ","session":"LONDON","direction":"long","htf":"4h","ltf":"3m"}');
   if result #>> '{trades,0,net_pnl}' is distinct from '150.00'
+    or result #> '{trades,0,targets,0}' is distinct from
+      '{"position":1,"outcome":"tp","allocation_pct":"100.000000000000","planned_rr":"3.000000000000","realized_r":"3.000000000000"}'::jsonb
     or result #>> '{trades,0,settled}' is distinct from 'false'
     or result #>> '{account_types,0}' is distinct from 'demo'
     or jsonb_array_length(public.analytics_journal_snapshot(account, null, '{"settlement":"settled"}')->'trades') <> 0

@@ -147,6 +147,10 @@ Overview presents the journal metrics and individual account performance from th
 
 Choose a strategy and account scope to compare individual rules, observed exact combinations, selected rule counts and historical versions. Combination Explorer supports exact and contains matching, with a matching-position drill-down. See the [Strategy Lab specification](docs/STRATEGY_LAB.md).
 
+## Advanced Analytics
+
+Use **Advanced Analytics** to research historical trading conditions, planned and realized R, recorded partial exits, duration and observed combinations of up to three dimensions. Tables and timeframe cells open the exact matching positions. Apply `202612150001_analytics_target_details.sql` on an isolated local stack for detailed target averages. Run `npm.cmd run benchmark:advanced-analytics` separately from the normal suite. See the [Advanced Analytics specification](docs/ADVANCED_ANALYTICS.md).
+
 ## Permanent documentation
 
 - [Product specification](docs/PRODUCT_SPECIFICATION.md)

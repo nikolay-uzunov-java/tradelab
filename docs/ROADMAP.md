@@ -12,7 +12,8 @@
    - **Phase 3.1 Analytics Engine** implements shared server-side metrics, journal and cash-flow-adjusted account series, drawdowns and strategy grouping. See the [analytics specification](ANALYTICS_SPECIFICATION.md).
    - **Phase 3.2 Dashboard** renders the engine's results with explicit account scope, four performance views, full-series drawdown details, strategy summaries and recent trades.
    - **Phase 3.3 Strategy Lab** uses the shared engine for deterministic rule, version and combination comparisons, with exact and contains research and trade drill-downs.
-   - **Phase 3.4 Advanced Analytics** will extend research into rule/timeframe, RR, duration and session pivots.
+   - **Phase 3.4 Advanced Analytics** extends research into timeframes, risk/reward, targets, duration, trading conditions and combined pivots. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md).
+   - **Phase 3.5 Backtesting Workspace** will use explicit backtesting account scope and reusable journal analytics.
 
 4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.
