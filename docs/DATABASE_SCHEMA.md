@@ -107,3 +107,7 @@ Migration `202612110001_journal_date_page.sql` replaces the implementation of `s
 ## Phase 3.2 Dashboard reads
 
 Overview uses the existing security-invoker trading account details view and `journal_options` for owner-scoped filter metadata, and the Phase 3.1 analytics snapshot functions for results. The view keeps current balance as text independently of the ledger's period-ending balance. Overview uses sequential immutable version IDs within a selected owned strategy to validate an exact version. Phase 3.2 requires no migration.
+
+## Phase 3.3 Strategy Lab reads
+
+Strategy Lab reuses the Phase 3.1 journal snapshot and owner-scoped strategy version and rule reads. A strategy ID and exact version number identify the immutable version. A stable rule UUID identifies a rule across versions. No migration is required.

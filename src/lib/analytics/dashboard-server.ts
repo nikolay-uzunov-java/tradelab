@@ -18,7 +18,7 @@ async function readAccounts(client: Awaited<ReturnType<typeof requireUser>>) {
   }
 }
 
-async function context(params: JournalParams) {
+export async function readDashboardContext(params: JournalParams) {
   const client = await requireUser();
   const [accounts, choices] = await Promise.all([readAccounts(client), client.rpc('journal_options')]);
   if (!accounts || choices.error || !choices.data) return { state: 'unavailable' as const };
@@ -31,7 +31,7 @@ async function context(params: JournalParams) {
 }
 
 export async function loadDashboard(params: JournalParams) {
-  const result = await context(params);
+  const result = await readDashboardContext(params);
   if (result.state !== 'value') return result;
   const { client, options, query } = result;
   if (!query.scope) return { state: 'select_scope' as const, options, query };
@@ -49,7 +49,7 @@ export async function loadDashboard(params: JournalParams) {
 }
 
 export async function loadDashboardJournalPage(params: JournalParams) {
-  const result = await context(params);
+  const result = await readDashboardContext(params);
   if (result.state !== 'value') return result;
   const { client, options, query } = result;
   if (!query.scope) return { state: 'select_scope' as const };

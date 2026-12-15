@@ -1,0 +1,67 @@
+.workspace, .block {
+  min-width: 0;
+  display: grid;
+  gap: .85rem;
+}
+.workspace > header { margin-bottom: .15rem; }
+.scope, .tabs, .modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .8rem;
+}
+.scope { color: var(--muted); font-size: .88rem; }
+.scope strong { color: var(--accent); }
+.scope > * { min-width: 0; overflow-wrap: anywhere; }
+.scope span { border-inline-start: 1px solid var(--border); padding-inline-start: .65rem; }
+.tabs { border-bottom: 1px solid var(--border); gap: .3rem; padding-bottom: .45rem; }
+.tabs a { padding: .5rem .68rem; border-radius: .45rem; color: var(--muted); }
+.tabs [aria-current='page'] { background: #193939; color: var(--accent); }
+.values, .comparison, .controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .6rem 1rem;
+}
+.values > div { padding-top: .5rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.values dt, .mobile { color: var(--muted); font-size: .84rem; }
+.values dd { font-variant-numeric: tabular-nums; }
+.values small, .table small { color: var(--muted); }
+.comparison { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.side { display: grid; align-content: start; gap: .6rem; padding: .75rem; border: 1px solid var(--border); border-radius: .6rem; }
+.side h3, .block h3 { font-weight: 670; }
+.side h3 small { font-weight: 400; color: var(--muted); }
+.controls button { align-self: end; }
+.warning { color: #f0dda8 !important; }
+.insight { border-left: 2px solid #34786f; padding: .2rem .65rem; color: var(--muted); font-size: .9rem; }
+.workspace [data-tone='positive'] { color: var(--positive); }
+.workspace [data-tone='negative'] { color: var(--negative); }
+.workspace summary { cursor: pointer; width: fit-content; }
+.workspace code { overflow-wrap: anywhere; font-size: .78rem; }
+.history { display: grid; gap: .5rem; margin-block: .4rem; overflow-wrap: anywhere; }
+.modes input, .picker input { width: auto; accent-color: var(--accent); }
+.modes label, .picker label { display: flex; align-items: baseline; gap: .45rem; cursor: pointer; }
+.modes legend, .picker legend { font-weight: 600; }
+.picker > div { max-height: 15rem; overflow-y: auto; display: grid; gap: .5rem; padding: .55rem; border: 1px solid var(--border); border-radius: .5rem; }
+.table { width: 100%; text-align: left; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.table th, .table td { border-top: 1px solid var(--border); padding: .55rem .5rem; vertical-align: top; }
+.table thead th { color: var(--muted); }
+.table tbody th { width: 32%; overflow-wrap: anywhere; }
+.table tbody th small, .table tbody td small { display: block; font-weight: 400; }
+.table tbody details { margin-top: .3rem; font-weight: 400; }
+.table tbody details .values { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
+.mobile { display: none; }
+.chart { display: grid; gap: .6rem; padding: .7rem; border: 1px solid var(--border); border-radius: .6rem; }
+.chart ol { display: grid; gap: .45rem; }
+.chart li { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(2rem, 1.5fr) minmax(4rem, auto); align-items: center; gap: .4rem; font-size: .84rem; }
+.bar { position: relative; display: block; height: .64rem; background: #203047; border-radius: .2rem; }
+.bar::after { content: ''; position: absolute; inset: 0 auto 0 50%; width: 1px; background: #72839a; }
+.bar span { position: absolute; inset: 0 auto 0 50%; background: var(--positive); }
+.bar span[data-negative] { inset-inline: auto 50%; background: var(--negative); }
+@media (max-width: 1000px) {
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .5rem; border-top: 1px solid var(--border); padding-block: .75rem; }
+  .table tbody th { grid-column: 1 / -1; width: auto; }
+  .table :is(th, td) { border: 0; padding: 0; overflow-wrap: anywhere; }
+  .mobile { display: block; }
+}

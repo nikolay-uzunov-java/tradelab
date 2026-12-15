@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -306,6 +306,32 @@ async function benchmark() {
   await run(analytics ? 'analytics_plans.sql' : 'core_plans.sql', ['-U', 'supabase_admin', '-d', 'postgres']);
 }
 
+async function benchmarkStrategyLab() {
+  await checkWorkspace();
+  const container = 'supabase_db_' + project;
+  const psql = ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
+  const run = async (file, variables = [], capture = false) => command('docker', [...psql, ...variables], {
+    input: await readFile(join(root, 'supabase', 'benchmarks', file)), capture,
+  });
+  const output = join(workspace, 'lab-benchmark');
+  await command(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'),
+    '--module', 'commonjs', '--esModuleInterop', '--target', 'es2022', '--types', 'node', '--skipLibCheck',
+    '--strict', '--outDir', output, 'scripts/lab-benchmark.ts']);
+  await symlink(join(root, 'node_modules'), join(output, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+  await command('docker', [...psql, '-At'], { input: "select version(), current_setting('shared_buffers');" });
+  await run('core_setup.sql');
+  await run('lab_setup.sql');
+  let first = 1;
+  for (const count of [100, 1000, 10000]) {
+    await timed('Seed ' + count + ' synthetic trades per strategy',
+      () => run('lab_seed.sql', ['-v', 'first=' + first, '-v', 'last=' + count]));
+    await run('lab_measure.sql', ['-qAt', '-v', 'count=' + count]);
+    const input = await run('lab_payload.sql', ['-qAt'], true);
+    await command(process.execPath, [join(output, 'scripts', 'lab-benchmark.js')], { input });
+    first = count + 1;
+  }
+}
+
 async function seedDashboardLegacy(env) {
   await checkWorkspace();
   const label = 'dashboard-legacy';
@@ -355,6 +381,7 @@ try {
   if (mode === 'db' || mode === 'all') await timed('Database regressions', database);
   if (mode === 'benchmark') await timed('Core performance baseline', benchmark);
   if (mode === 'benchmark-analytics') await timed('Analytics performance baseline', benchmark);
+  if (mode === 'benchmark-lab') await timed('Strategy Lab performance baseline', benchmarkStrategyLab);
   if (['all', 'integration', 'e2e', 'headed', 'races', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
   if (['integration', 'all', 'races'].includes(mode)) {
     const args = ['test', '--project=integration'];

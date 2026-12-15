@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 3.3 Strategy Lab
+
+- Added research views for rules, exact combinations, selected rule counts and versions using the shared journal analytics.
+- Added Explorer matching, historical definition differences, rankings, sample warnings and reconciled trade drill-downs.
+- Added independent financial fixtures, real Supabase and Chromium checks, and realistic and stress benchmarks for observed combinations.
+
 ## Phase 3.2 Analytics Dashboard
 
 - Replaced Overview with real journal KPIs, realized account performance, four keyboard-accessible chart modes, trade distribution, drawdowns, strategy performance and recent trades.

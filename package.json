@@ -22,7 +22,8 @@
     "test:session": "node scripts/test-stack.mjs session",
     "test:races": "node scripts/test-stack.mjs races",
     "benchmark:core": "node scripts/test-stack.mjs benchmark",
-    "benchmark:analytics": "node scripts/test-stack.mjs benchmark-analytics"
+    "benchmark:analytics": "node scripts/test-stack.mjs benchmark-analytics",
+    "benchmark:strategy-lab": "node scripts/test-stack.mjs benchmark-lab"
   },
   "dependencies": {
     "@next/env": "16.5.1",

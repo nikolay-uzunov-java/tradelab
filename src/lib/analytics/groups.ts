@@ -54,16 +54,14 @@ function values(trade: AnalyticsTrade, dimension: GroupDimension): readonly (str
   }
 }
 
-function summarize(trades: readonly AnalyticsTrade[], threshold: number) {
+function summarize(trades: readonly AnalyticsTrade[], threshold: number, exactUsdExpectancy = false) {
   return {
-    ...sampleInfo(trades.length, threshold), metrics: tradingMetrics(trades),
+    ...sampleInfo(trades.length, threshold), metrics: tradingMetrics(trades, { exactUsdExpectancy }),
     accountTypes: [...new Set(trades.map((trade) => trade.account_type))].sort(),
   };
 }
 
-export function groupJournal(snapshot: JournalSnapshot, dimension: GroupDimension,
-  options: GroupOptions & { sort?: 'eligible' } = {}) {
-  const { offset, limit, lowSampleThreshold } = settings(options);
+export function partitionJournal(snapshot: JournalSnapshot, dimension: GroupDimension) {
   const groups = new Map<string, { key: ReturnType<typeof values>; trades: AnalyticsTrade[] }>();
   for (const trade of snapshot.trades) {
     const key = values(trade, dimension);
@@ -72,6 +70,13 @@ export function groupJournal(snapshot: JournalSnapshot, dimension: GroupDimensio
     if (group) group.trades.push(trade);
     else groups.set(identity, { key, trades: [trade] });
   }
+  return groups;
+}
+
+export function groupJournal(snapshot: JournalSnapshot, dimension: GroupDimension,
+  options: GroupOptions & { sort?: 'eligible' } = {}) {
+  const { offset, limit, lowSampleThreshold } = settings(options);
+  const groups = partitionJournal(snapshot, dimension);
   const keys = [...groups.keys()].sort();
   if (options.sort === 'eligible') {
     keys.sort((a, b) => groups.get(b)!.trades.length - groups.get(a)!.trades.length);
@@ -88,45 +93,64 @@ export function groupJournal(snapshot: JournalSnapshot, dimension: GroupDimensio
 
 type RuleDefinition = HistoricalVersion['rules'][number];
 
-export function compareRules(snapshot: JournalSnapshot, strategyId: string, options: GroupOptions = {}) {
-  const { offset, limit, lowSampleThreshold } = settings(options);
-  const versions = new Map<number, Map<string, RuleDefinition>>();
+export function indexRules(snapshot: JournalSnapshot, strategyId: string) {
   const histories = new Map<string, { version: number; definition: RuleDefinition }[]>();
   for (const version of snapshot.versions) {
     if (version.strategy_id !== strategyId) continue;
-    const definitions = new Map<string, RuleDefinition>();
     for (const rule of version.rules) {
-      definitions.set(rule.id, rule);
       const entry = { version: version.version, definition: rule };
       const history = histories.get(rule.id);
       if (history) history.push(entry);
       else histories.set(rule.id, [entry]);
     }
-    versions.set(version.version, definitions);
   }
 
   const trades = snapshot.trades.filter((trade) => trade.strategy_id === strategyId);
-  const ids = [...histories.keys()].sort();
+  const sizes = new Map<number, number>();
+  const selected = new Map<string, AnalyticsTrade[]>();
+  for (const trade of trades) {
+    sizes.set(trade.strategy_version, (sizes.get(trade.strategy_version) ?? 0) + 1);
+    for (const id of trade.rule_ids) {
+      const matches = selected.get(id);
+      if (matches) matches.push(trade);
+      else selected.set(id, [trade]);
+    }
+  }
+
+  const groups = [...histories].map(([ruleId, definitions]) => {
+    const history = definitions.sort((a, b) => a.version - b.version);
+    const allowed = new Set(history.map(({ version }) => version));
+    const eligible = history.reduce((size, { version }) => size + (sizes.get(version) ?? 0), 0);
+    const signatures = new Set(history.map(({ definition }) =>
+      JSON.stringify([definition.name.trim(), definition.description?.trim() ?? ''])));
+    return {
+      strategyId, ruleId, eligible, excludedMissingRule: trades.length - eligible,
+      definitionChanged: signatures.size > 1, definitions: history,
+      selected: selected.get(ruleId) ?? [],
+      unselected: () => trades.filter((trade) => allowed.has(trade.strategy_version) && !trade.rule_ids.includes(ruleId)),
+    };
+  });
+
+  return { trades, groups };
+}
+
+export function compareRules(snapshot: JournalSnapshot, strategyId: string,
+  options: GroupOptions & { minimum?: number; eligibleOrder?: 'asc' | 'desc'; exactUsdExpectancy?: boolean } = {}) {
+  const { offset, limit, lowSampleThreshold } = settings(options);
+  const { trades, groups } = indexRules(snapshot, strategyId);
+  const kept = groups.filter((group) => group.eligible >= (options.minimum ?? 0)).sort((a, b) => {
+    const difference = options.eligibleOrder === 'asc' ? a.eligible - b.eligible :
+      options.eligibleOrder === 'desc' ? b.eligible - a.eligible : 0;
+    return difference || (a.ruleId < b.ruleId ? -1 : 1);
+  });
+  const stats = (positions: readonly AnalyticsTrade[]) => summarize(positions, lowSampleThreshold, options.exactUsdExpectancy);
   return {
-    totalGroups: ids.length, eligible: trades.length, excludedOtherStrategies: snapshot.trades.length - trades.length,
+    totalGroups: groups.length, excludedGroups: groups.length - kept.length,
+    eligible: trades.length, excludedOtherStrategies: snapshot.trades.length - trades.length,
     accountTypes: [...new Set(trades.map((trade) => trade.account_type))].sort(),
     warnings: interpretation,
-    groups: ids.slice(offset, offset + limit).map((id) => {
-      const history = histories.get(id)!.sort((a, b) => a.version - b.version);
-      const definitions = new Set(history.map(({ definition }) =>
-        JSON.stringify([definition.name.trim(), definition.description?.trim() ?? ''])));
-      const selected: AnalyticsTrade[] = [];
-      const unselected: AnalyticsTrade[] = [];
-      for (const trade of trades) {
-        if (!versions.get(trade.strategy_version)?.has(id)) continue;
-        (trade.rule_ids.includes(id) ? selected : unselected).push(trade);
-      }
-      const eligible = selected.length + unselected.length;
-      return {
-        strategyId, ruleId: id, eligible, excludedMissingRule: trades.length - eligible,
-        definitionChanged: definitions.size > 1, definitions: history,
-        selected: summarize(selected, lowSampleThreshold), unselected: summarize(unselected, lowSampleThreshold),
-      };
-    }),
+    groups: kept.slice(offset, offset + limit).map(({ selected, unselected, ...group }) => ({
+      ...group, selected: stats(selected), unselected: stats(unselected()),
+    })),
   };
 }
