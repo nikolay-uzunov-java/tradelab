@@ -9,7 +9,7 @@ export type ExitDraft = {
   allocation_pct: string; planned_rr: string; outcome: string; actual_r: string; take_profit_price: string;
 };
 export type FinancialDraft = {
-  balance_before: string; risk_pct: string; fees: string; commissions: string; exits: ExitDraft[];
+  balance_before: string; risk_pct: string; fixed_risk_amount?: string; fees: string; commissions: string; exits: ExitDraft[];
 };
 export type TradeOptions = {
   accounts: { id: string; name: string; current_balance: string; default_risk_pct: string }[];
@@ -47,8 +47,18 @@ export function readRiskPercentage(value: string) {
   return riskPct;
 }
 
-export function calculateRisk(balanceBefore: string, riskPercentage: string) {
+export function readFixedRisk(value: string) {
+  return amount(value, 'Fixed USD risk', 16, 2);
+}
+
+export function calculateRisk(balanceBefore: string, riskPercentage: string, fixedRisk?: string) {
   const balance = amount(balanceBefore, 'Balance before trade', 16, 2);
+  if (fixedRisk !== undefined) {
+    const risk = readFixedRisk(fixedRisk);
+    if (risk.gt(balance)) throw new Error('Fixed USD risk cannot exceed the balance before the trade.');
+    const riskPct = balance.isZero() ? decimal('0') : risk.mul(100).div(balance).toDecimalPlaces(12);
+    return { balance, riskPct, risk };
+  }
   const riskPct = readRiskPercentage(riskPercentage);
   return { balance, riskPct, risk: balance.mul(riskPct).div(100) };
 }
@@ -72,7 +82,7 @@ export function validateTargetPlan(targets: TargetPlan[]) {
 }
 
 export function calculateTrade(draft: FinancialDraft) {
-  const { balance, riskPct, risk } = calculateRisk(draft.balance_before, draft.risk_pct);
+  const { balance, riskPct, risk } = calculateRisk(draft.balance_before, draft.risk_pct, draft.fixed_risk_amount);
   const fees = amount(draft.fees, 'Fees', 16, 2);
   const commissions = amount(draft.commissions, 'Commissions', 16, 2);
   const plan = validateTargetPlan(draft.exits);
@@ -100,7 +110,8 @@ export function calculateTrade(draft: FinancialDraft) {
     denominator.gt(0) ? value.div(denominator).toDecimalPlaces(12).toFixed() : null;
 
   return {
-    input: { balance_before: balance.toFixed(), risk_pct: riskPct.toFixed(), fees: fees.toFixed(), commissions: commissions.toFixed(), exits },
+    input: { balance_before: balance.toFixed(), risk_pct: riskPct.toFixed(), fees: fees.toFixed(), commissions: commissions.toFixed(), exits,
+      ...(draft.fixed_risk_amount === undefined ? {} : { fixed_risk_amount: risk.toFixed() }) },
     metrics: {
       risk_amount: risk.toFixed(), planned_rr: planned.toFixed(), gross_r: grossR.toFixed(),
       gross_pnl: roundUsd(gross), net_pnl: net.toFixed(2), net_r: ratio(net, risk),
@@ -133,6 +144,11 @@ function dateTime(value: string, timestamp: boolean) {
     throw new Error('Enter a valid trade date and UTC timestamps.');
   }
   return date;
+}
+
+export function readTradeDate(value: string) {
+  dateTime(value, false);
+  return value;
 }
 
 export function readTradeConfiguration(form: FormData) {
@@ -179,8 +195,7 @@ function readActiveTargets(form: FormData): ExitDraft[] {
 
 export function readTrade(form: FormData) {
   const configuration = readTradeConfiguration(form);
-  const tradeDate = readField(form, 'trade_date');
-  dateTime(tradeDate, false);
+  const tradeDate = readTradeDate(readField(form, 'trade_date'));
   const entry = readField(form, 'entry_at');
   const exit = readField(form, 'exit_at');
   const entryDate = entry ? dateTime(entry, true) : null;
@@ -197,8 +212,11 @@ export function readTrade(form: FormData) {
     throw new Error('Exit must be at or after entry, and the UTC timestamps must match the entered duration.');
   }
 
+  const mode = readField(form, 'risk_mode');
+  if (mode && mode !== 'percentage' && mode !== 'fixed') throw new Error('Choose a supported risk mode.');
   const financial = calculateTrade({
     balance_before: readField(form, 'balance_before'), risk_pct: readField(form, 'risk_pct'),
+    fixed_risk_amount: mode === 'fixed' ? readField(form, 'fixed_risk_amount') : undefined,
     fees: readField(form, 'fees'), commissions: readField(form, 'commissions'), exits: readActiveTargets(form),
   });
 
@@ -217,9 +235,12 @@ export type TradeSummary = {
   strategy: string; strategy_version: number; net_pnl: string;
 };
 
+export type TradeHistoryRow = TradeSummary & Pick<TradeDetail, 'planned_rr' | 'risk_amount' | 'net_r' | 'return_pct' | 'fixed_risk_amount'>;
+
 type TradeInput = ReturnType<typeof readTrade>;
 type TradeMetrics = ReturnType<typeof calculateTrade>['metrics'];
-export type TradeDetail = Omit<TradeInput, 'exits' | 'rule_ids'> & TradeSummary & TradeMetrics & {
+export type TradeDetail = Omit<TradeInput, 'exits' | 'rule_ids' | 'fixed_risk_amount'> & TradeSummary & TradeMetrics & {
+  fixed_risk_amount?: string | null;
   revision: number;
   deleted_at: string | null;
   settlement_enabled?: boolean;

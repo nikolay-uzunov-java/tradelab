@@ -115,3 +115,7 @@ Strategy Lab reuses the Phase 3.1 journal snapshot and owner-scoped strategy ver
 ## Phase 3.4 target details
 
 Migration `202612150001_analytics_target_details.sql` updates the journal snapshot RPC in place. Each target retains position and outcome and now includes `allocation_pct`, `planned_rr` and `realized_r` as decimal strings from the owner-aware exit join. The stable caller-privilege function retains its authentication check, empty search path and restricted grants. The statement gathers exits and current trade values together and keeps both snapshot bounds. It changes no tables or stored financial records. The test runner checks both fresh installation and populated upgrade.
+
+## Phase 3.5 Backtesting Workspace
+
+`202612160001_backtesting_workspace.sql` adds `backtesting_projects` with owner-scoped RLS, a unique owner/account/type foreign key restricted to Backtesting and an owner/strategy/version foreign key. Its private creation digest supports normalized retries. The migration keeps stored `trades.risk_amount` values and makes canonical preparation populate the column explicitly. A nullable `fixed_risk_amount` distinguishes fixed USD from historical percentage trades. Financial checks validate rounded P&L, monetary risk, actual ratios and historical balance. Trade details, new revisions and account-scoped history serialize fixed amounts as decimal strings. The owner/account/date index supports bounded active history reads. The [Backtesting Workspace specification](BACKTESTING_WORKSPACE.md) describes the lock order and lifecycle.

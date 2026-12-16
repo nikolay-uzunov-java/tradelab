@@ -11,12 +11,14 @@ const decimalFilters = [
   ['pnlMin', 'Minimum net P&L'], ['pnlMax', 'Maximum net P&L'],
 ] as const;
 
-export function JournalFilters({ query, options }: {
+export function JournalFilters({ query, options, action = journalPath, fixedAccount, hidden = [], reset = action }: {
   query: ReturnType<typeof readJournalQuery>; options: TradeOptions | null;
+  action?: string; fixedAccount?: string; hidden?: readonly (readonly [string, string])[]; reset?: string;
 }) {
   const { values, sort, order } = query;
   return (
-    <form action={journalPath} method="get" className="panel form-grid mb-4" aria-label="Filter trades">
+    <form action={action} method="get" className="panel form-grid mb-4" aria-label="Filter trades">
+      {hidden.map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
       <label>Search instrument, strategy name or notes
         <input name="q" defaultValue={values.q} maxLength={160} type="search" />
       </label>
@@ -25,10 +27,10 @@ export function JournalFilters({ query, options }: {
         <div className="journal-fields mt-3">
           {textFilters.map(([name, label, maxLength]) =>
             <label key={name}>{label}<input name={name} defaultValue={values[name]} maxLength={maxLength} /></label>)}
-          <label>Account<select name="account" defaultValue={values.account ?? ''}>
+          {!fixedAccount && <label>Account<select name="account" defaultValue={values.account ?? ''}>
             <option value="">All accounts</option>
             {options?.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </select></label>
+          </select></label>}
           <label>Strategy<select name="strategy" defaultValue={values.strategy ?? ''}>
             <option value="">All strategies</option>
             {options?.strategies.map((strategy) => <option key={strategy.id} value={strategy.id}>
@@ -58,7 +60,7 @@ export function JournalFilters({ query, options }: {
       </details>
       <div className="strategy-toolbar">
         <button type="submit">Apply filters</button>
-        <Link href={journalPath}>Reset filters</Link>
+        <Link href={reset}>Reset filters</Link>
       </div>
     </form>
   );

@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 3.5 Backtesting Workspace
+
+- Added dedicated Backtesting projects, standalone research accounts, fixed-USD risk and a repeated-entry workflow tied to the reviewed virtual balance.
+- Reused journal settlement, revisions, analytics and account history for testing-day reports, project performance, trade history and independent comparisons.
+- Added lifecycle and ownership checks, a populated upgrade regression, exact financial reference fixtures and an isolated performance benchmark.
+
 ## Phase 3.4 Advanced Analytics
 
 - Added journal research views for timeframes, planned and realized reward, partial exits, duration, sessions, instruments, direction and combined observations.

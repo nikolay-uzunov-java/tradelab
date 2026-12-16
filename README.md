@@ -151,6 +151,10 @@ Choose a strategy and account scope to compare individual rules, observed exact 
 
 Use **Advanced Analytics** to research historical trading conditions, planned and realized R, recorded partial exits, duration and observed combinations of up to three dimensions. Tables and timeframe cells open the exact matching positions. Apply `202612150001_analytics_target_details.sql` on an isolated local stack for detailed target averages. Run `npm.cmd run benchmark:advanced-analytics` separately from the normal suite. See the [Advanced Analytics specification](docs/ADVANCED_ANALYTICS.md).
 
+## Backtesting Workspace
+
+Open **Backtesting** for manual historical research. Create a project with a dedicated virtual account, exact strategy version and fixed-USD or percentage-risk defaults, or use an existing standalone Backtesting account. Quick trade entry checks the current balance before settling, and the workspace includes testing days, journal history, performance and comparisons. Run `npm.cmd run benchmark:backtesting` separately in the isolated test environment. See the [Backtesting Workspace specification](docs/BACKTESTING_WORKSPACE.md).
+
 ## Permanent documentation
 
 - [Product specification](docs/PRODUCT_SPECIFICATION.md)

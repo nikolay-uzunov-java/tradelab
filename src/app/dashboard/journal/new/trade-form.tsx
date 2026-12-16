@@ -1,11 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { startTransition, useActionState, useRef, useState, useTransition, type ChangeEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type ChangeEvent } from 'react';
 import { decimal } from '@/lib/finance';
 import { Feedback, useSubmitGuard } from '@/app/form-feedback';
+import type { FormFeedback } from '@/lib/auth-input';
 import type { LoadedTemplate, TemplateConfiguration, TradeTemplate } from '@/lib/templates';
-import { calculateRisk, calculateTrade, displayDecimal, journalPath, type ExitDraft, type TradeDetail, type TradeOptions, type TradeStrategy } from '@/lib/trades';
+import { calculateRisk, calculateTrade, displayDecimal, journalPath, type ExitDraft, type TargetPlan, type TradeDetail, type TradeOptions, type TradeStrategy } from '@/lib/trades';
+import { workspaceHref, type BacktestingDefaults, type RiskMode } from '@/lib/backtesting';
+import { saveBacktestingTrade } from '../../backtesting/actions';
 import { loadTemplate } from '../../templates/actions';
 import { useUnsavedChanges } from '../../unsaved-changes';
 import { loadTradeAccount, saveTrade } from '../actions';
@@ -31,7 +35,7 @@ function tradeFields(today: string, configuration?: TemplateConfiguration, trade
   };
 }
 
-function draftTargets(template?: TradeTemplate, trade?: TradeDetail) {
+function draftTargets(template?: { targets: TargetPlan[] }, trade?: TradeDetail) {
   return [firstExit, secondExit].map((fallback, index) => {
     const plan = template?.targets[index];
     const exit = trade?.exits[index];
@@ -54,22 +58,42 @@ function historicalDefault(account?: TradeOptions['accounts'][number]) {
   return account && !account.current_balance.startsWith('-') ? account.current_balance : '';
 }
 
-export function TradeForm({ id, today, options, edit, initialTemplate, templates, templateRequest }: {
+export function TradeForm({ id, today, options, edit, initialTemplate, templates, templateRequest, quick }: {
   id: string; today: string; options: TradeOptions;
   edit?: { trade: TradeDetail; strategy: TradeStrategy; requestId: string };
   initialTemplate?: LoadedTemplate; templates?: TradeTemplate[]; templateRequest?: string;
+  quick?: { accountId: string; revision: number; defaults: BacktestingDefaults | null; strategy: TradeStrategy | null; focus?: boolean };
 }) {
   const trade = edit?.trade;
-  const [feedback, action, pending] = useActionState(
-    saveTrade.bind(null, id, edit ? { revision: edit.trade.revision, requestId: edit.requestId } : null), { message: '' },
-  );
+  const router = useRouter();
+  const [feedback, action, pending] = useActionState<FormFeedback & { next?: string }, FormData>(async (previous, form) => {
+    if (!quick) return saveTrade(id, edit ? { revision: edit.trade.revision, requestId: edit.requestId } : null, previous, form);
+    try { return await saveBacktestingTrade(quick.accountId, quick.revision, id, previous, form); }
+    catch { return { message: 'The connection was interrupted. Retry this same form to check or complete the save.' }; }
+  }, { message: '' });
+  useEffect(() => {
+    // Let the new form manage focus, without a competing route or fragment scroll.
+    if (feedback.next) router.replace(feedback.next, { scroll: false });
+  }, [feedback.next, router]);
   const guard = useSubmitGuard(pending);
   const [dirty, setDirty] = useState(false);
   useUnsavedChanges(dirty, 'Leave without saving your trade?');
   const template = initialTemplate?.template;
-  const [fields, setFields] = useState(() => tradeFields(today, template, trade));
+  const [fields, setFields] = useState(() => {
+    const defaults = quick?.defaults;
+    const initial = tradeFields(today, template, trade);
+    return quick ? { ...initial, account_id: quick.accountId, instrument: defaults?.instrument ?? '',
+      session_name: defaults?.session_name ?? '', direction: defaults?.direction ?? '',
+      higher_timeframe: defaults?.higher_timeframe ?? '', lower_timeframe: defaults?.lower_timeframe ?? '',
+      outcome_label: 'Backtest' } : initial;
+  });
   const formRef = useRef<HTMLFormElement>(null);
-  const selection = useTradeStrategy(edit?.strategy ?? initialTemplate?.strategy ?? null,
+  useEffect(() => {
+    if (!quick?.focus) return;
+    formRef.current?.closest('#quick-entry')?.scrollIntoView({ block: 'start' });
+    formRef.current?.querySelector<HTMLElement>('[name="direction"]')?.focus();
+  }, [quick?.focus]);
+  const selection = useTradeStrategy(edit?.strategy ?? initialTemplate?.strategy ?? quick?.strategy ?? null,
     template?.rule_ids ?? trade?.rules.flatMap((rule) => rule.id ? [rule.id] : []) ?? []);
   const [loadedName, setLoadedName] = useState(template?.name);
   const [templateError, setTemplateError] = useState('');
@@ -87,17 +111,23 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
       },
     };
   }
-  const [balance, setBalance] = useState(trade?.balance_before ?? historicalDefault(initialTemplate?.account));
-  const [riskPct, setRiskPct] = useState(displayDecimal(trade?.risk_pct ?? template?.risk_pct ?? ''));
+  const quickAccount = quick ? options.accounts[0] : undefined;
+  const [balance, setBalance] = useState(trade?.balance_before ?? historicalDefault(quickAccount ?? initialTemplate?.account));
+  const [riskMode, setRiskMode] = useState<RiskMode>(trade?.fixed_risk_amount != null ? 'fixed' : quick?.defaults?.risk_mode ?? 'percentage');
+  const [fixedRisk, setFixedRisk] = useState(displayDecimal(trade?.fixed_risk_amount ??
+    (quick?.defaults?.risk_mode === 'fixed' ? quick.defaults.risk_value : '')));
+  const [riskPct, setRiskPct] = useState(displayDecimal(trade?.risk_pct ?? template?.risk_pct ??
+    (quick?.defaults?.risk_mode === 'percentage' ? quick.defaults.risk_value : quickAccount?.default_risk_pct ?? '')));
   const [fees, setFees] = useState(trade?.fees ?? '0');
   const [commissions, setCommissions] = useState(trade?.commissions ?? '0');
-  const [count, setCount] = useState(trade?.exits.length ?? template?.targets.length ?? 1);
-  const [targets, setTargets] = useState(() => draftTargets(template, trade));
+  const [count, setCount] = useState(trade?.exits.length ?? template?.targets.length ?? quick?.defaults?.targets.length ?? 1);
+  const [targets, setTargets] = useState(() => draftTargets(template ?? (quick ? { targets: quick.defaults?.targets ?? [] } : undefined), trade));
   const account = accountOverride?.id === fields.account_id ? accountOverride :
     options.accounts.find((item) => item.id === fields.account_id);
   const active = count === 1 ? [{ ...targets[0], allocation_pct: '100' }] : targets;
+  const requestedFixedRisk = riskMode === 'fixed' ? fixedRisk : undefined;
   const incompleteExits = active.some((target) => !target.outcome);
-  const disabled = pending || applying || refreshingRisk;
+  const disabled = pending || Boolean(feedback.next) || applying || refreshingRisk;
 
   function loadAccountDefaults(accountId: string) {
     const account = options.accounts.find((item) => item.id === accountId);
@@ -118,6 +148,8 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
       setFields(tradeFields(new Date().toISOString().slice(0, 10), plan));
       setBalance(historicalDefault(loaded.account));
       setRiskPct(displayDecimal(plan.risk_pct));
+      setFixedRisk('');
+      setRiskMode('percentage');
       setFees('0');
       setCommissions('0');
       setCount(plan.targets.length);
@@ -141,10 +173,14 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
         const latest = await loadTradeAccount(fields.account_id);
         if (!latest) throw new Error();
         setAccountOverride(latest);
-        setRiskPct(displayDecimal(latest.default_risk_pct));
+        if (quick) setBalance(historicalDefault(latest));
+        else {
+          setRiskPct(displayDecimal(latest.default_risk_pct));
+          setRiskMode('percentage');
+        }
         setDirty(true);
       } catch {
-        setRiskError('The current account default risk could not be loaded.');
+        setRiskError(quick ? 'The latest virtual balance could not be loaded.' : 'The current account default risk could not be loaded.');
       }
     });
   }
@@ -152,10 +188,10 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
   let metrics;
   let monetaryRisk;
   let financialMessage = 'Select an account to see a preview.';
-  if (balance || riskPct) {
+  if (balance || riskPct || fixedRisk) {
     try {
-      if (incompleteExits) monetaryRisk = calculateRisk(balance, riskPct).risk.toFixed();
-      else metrics = calculateTrade({ balance_before: balance, risk_pct: riskPct, fees, commissions, exits: active }).metrics;
+      if (incompleteExits) monetaryRisk = calculateRisk(balance, riskPct, requestedFixedRisk).risk.toFixed();
+      else metrics = calculateTrade({ balance_before: balance, risk_pct: riskPct, fixed_risk_amount: requestedFixedRisk, fees, commissions, exits: active }).metrics;
     } catch (error) {
       financialMessage = error instanceof Error ? error.message : 'Check the financial inputs.';
     }
@@ -175,7 +211,7 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
       <fieldset className="panel form-grid" disabled={disabled}>
         <legend>Position</legend>
         <div className="journal-fields">
-          <label>Trading account
+          {quick ? <input type="hidden" name="account_id" value={quick.accountId} /> : <label>Trading account
             <select {...field('account_id')} required onChange={(event) => {
               field('account_id').onChange(event);
               setAccountOverride(undefined);
@@ -185,47 +221,79 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
               <option value="">Select an account</option>
               {options.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
             </select>
-          </label>
+          </label>}
           <label>Instrument <input {...field('instrument')} required maxLength={80} placeholder="BTC/USDT" /></label>
-          <label>Trade date <input {...field('trade_date')} type="date" required min="1000-01-01" max="9999-12-31" /></label>
+          <label>Trade date <input {...field('trade_date')} type="date" required min="1000-01-01" max={quick ? new Date().toISOString().slice(0, 10) : '9999-12-31'} /></label>
           <label>Direction
-            <select {...field('direction')}><option value="long">Long</option><option value="short">Short</option></select>
+            <select {...field('direction')} required>
+              {quick && <option value="">Select a direction</option>}
+              <option value="long">Long</option><option value="short">Short</option>
+            </select>
           </label>
           <label>Trading session <input {...field('session_name')} required maxLength={80} list="journal-sessions" /></label>
-          <label>Outcome label <input {...field('outcome_label')} required maxLength={80} list="journal-labels" /></label>
-          <label>Entry price <input {...field('entry_price')} inputMode="decimal" maxLength={40} /></label>
-          <label>Stop-loss price <input {...field('stop_price')} inputMode="decimal" maxLength={40} /></label>
         </div>
+        <details open={!quick}>
+          <summary>Prices, outcome label and notes</summary>
+          <div className="journal-fields mt-3">
+            <label>Outcome label <input {...field('outcome_label')} required maxLength={80} list="journal-labels" /></label>
+            <label>Entry price <input {...field('entry_price')} inputMode="decimal" maxLength={40} /></label>
+            <label>Stop-loss price <input {...field('stop_price')} inputMode="decimal" maxLength={40} /></label>
+          </div>
+          <label htmlFor="journal-notes">Notes</label>
+          <textarea id="journal-notes" {...field('notes')} maxLength={8000} rows={3} />
+        </details>
         <datalist id="journal-sessions"><option value="Asia" /><option value="London" /><option value="New York" /></datalist>
         <datalist id="journal-labels"><option value="Win" /><option value="Loss" /><option value="Break Even" /></datalist>
-        <label>Notes <textarea {...field('notes')} maxLength={8000} rows={3} /></label>
       </fieldset>
+      {Boolean(quick?.defaults?.rule_ids.length) && selection.selected && quick?.strategy?.id === selection.selected.id &&
+        <button type="button" className="secondary" disabled={disabled || selection.loading}
+          onClick={() => {
+            const strategy = selection.selected;
+            if (!strategy) return;
+            const allowed = new Set(strategy.rules.map((rule) => rule.id));
+            const copied = (quick.defaults?.rule_ids ?? []).filter((rule) => allowed.has(rule));
+            selection.replace(strategy, [...new Set([...selection.ruleIds, ...copied])]);
+            setDirty(true);
+          }}>Apply project rule selections</button>}
       <StrategyFields selection={selection} strategies={options.strategies} disabled={disabled} />
       <fieldset className="panel form-grid" disabled={disabled}>
         <legend>Risk and costs</legend>
-        <p className="muted">{edit ? 'Historical balance and risk are preserved when you change accounts.' :
+        <p className="muted">{quick ? 'Quick entry uses the current virtual balance. Review the risk and each exit before recording.' :
+          edit ? 'Historical balance and risk are preserved when you change accounts.' :
           'The account supplies defaults. Enter the balance and risk that applied when this trade was taken.'}</p>
         {account && <p>Actual current account balance <Usd value={account.current_balance} /></p>}
         {account?.current_balance.startsWith('-') &&
-          <p className="muted">Enter a nonnegative historical balance to calculate risk for this trade.</p>}
+          <p className="muted">{quick ? 'Quick entry needs a nonnegative virtual balance. Review the financial history before continuing.' :
+            'Enter a nonnegative historical balance to calculate risk for this trade.'}</p>}
         {edit && <button type="button" className="secondary" disabled={!fields.account_id} onClick={() => {
           loadAccountDefaults(fields.account_id);
+          setRiskMode('percentage');
           setDirty(true);
         }}>Load account defaults</button>}
         {!edit && account && <button type="button" className="secondary" onClick={loadAccountRisk}>
-          {refreshingRisk ? 'Loading account risk…' : 'Load current account default risk'}
+          {refreshingRisk ? 'Loading account…' : quick ? 'Load latest virtual balance' : 'Load current account default risk'}
         </button>}
         {riskError && <p role="alert">{riskError}</p>}
         <div className="journal-fields">
           <label>Balance before trade (USD) <input name="balance_before" value={balance} onChange={(event) => setBalance(event.target.value)}
-            inputMode="decimal" maxLength={40} required /></label>
-          <label>Risk percentage <input name="risk_pct" value={riskPct} onChange={(event) => setRiskPct(event.target.value)}
-            inputMode="decimal" maxLength={40} required /></label>
-          <label>Fees (USD) <input name="fees" value={fees} onChange={(event) => setFees(event.target.value)}
-            inputMode="decimal" maxLength={40} required /></label>
-          <label>Commissions (USD) <input name="commissions" value={commissions} onChange={(event) => setCommissions(event.target.value)}
-            inputMode="decimal" maxLength={40} required /></label>
+            inputMode="decimal" maxLength={40} readOnly={Boolean(quick)} required /></label>
+          <label>Risk mode <select name="risk_mode" value={riskMode} onChange={(event) => setRiskMode(event.target.value as RiskMode)}>
+            <option value="percentage">Percentage of balance</option><option value="fixed">Fixed USD</option>
+          </select></label>
+          {riskMode === 'fixed' ? <label>Fixed USD risk <input name="fixed_risk_amount" value={fixedRisk}
+            onChange={(event) => setFixedRisk(event.target.value)} inputMode="decimal" maxLength={40} required /></label> :
+            <label>Risk percentage <input name="risk_pct" value={riskPct} onChange={(event) => setRiskPct(event.target.value)}
+              inputMode="decimal" maxLength={40} required /></label>}
         </div>
+        <details open={!quick}>
+          <summary>Fees and commissions</summary>
+          <div className="journal-fields mt-3">
+            <label>Fees (USD) <input name="fees" value={fees} onChange={(event) => setFees(event.target.value)}
+            inputMode="decimal" maxLength={40} required /></label>
+            <label>Commissions (USD) <input name="commissions" value={commissions} onChange={(event) => setCommissions(event.target.value)}
+            inputMode="decimal" maxLength={40} required /></label>
+          </div>
+        </details>
       </fieldset>
       <fieldset className="panel form-grid" disabled={disabled}>
         <legend>Take-profit plan and exits</legend>
@@ -255,21 +323,26 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
         <div className="journal-fields">
           <label>Higher timeframe <input {...field('higher_timeframe')} maxLength={40} list="journal-timeframes" required /></label>
           <label>Lower timeframe <input {...field('lower_timeframe')} maxLength={40} list="journal-timeframes" required /></label>
-          <label>Duration days <input {...field('duration_days')} type="number" min={0} max={999999} required /></label>
-          <label>Duration hours <input {...field('duration_hours')} type="number" min={0} max={23} required /></label>
-          <label>Duration minutes <input {...field('duration_minutes')} type="number" min={0} max={59} required /></label>
-          <label>Entry timestamp (UTC) <input {...field('entry_at')} type="datetime-local" /></label>
-          <label>Exit timestamp (UTC) <input {...field('exit_at')} type="datetime-local" /></label>
         </div>
+        <details open={!quick}>
+          <summary>Duration and UTC timestamps</summary>
+          <div className="journal-fields mt-3">
+            <label>Duration days <input {...field('duration_days')} type="number" min={0} max={999999} required /></label>
+            <label>Duration hours <input {...field('duration_hours')} type="number" min={0} max={23} required /></label>
+            <label>Duration minutes <input {...field('duration_minutes')} type="number" min={0} max={59} required /></label>
+            <label>Entry timestamp (UTC) <input {...field('entry_at')} type="datetime-local" /></label>
+            <label>Exit timestamp (UTC) <input {...field('exit_at')} type="datetime-local" /></label>
+          </div>
+          <p className="muted">Use UTC for optional timestamps. With both timestamps, enter the matching duration.</p>
+        </details>
         <datalist id="journal-timeframes">{['1m', '5m', '15m', '30m', '1h', '4h', '1D', '1W'].map((frame) => <option key={frame} value={frame} />)}</datalist>
-        <p className="muted">Use UTC for optional timestamps. With both timestamps, enter the matching duration.</p>
       </fieldset>
-      {templateRequest && <SaveTemplateControl id={templateRequest} form={formRef}
+      {templateRequest && riskMode === 'percentage' && <SaveTemplateControl id={templateRequest} form={formRef}
         disabled={disabled || !selection.selected || selection.loading || selection.failedVersion !== undefined} />}
       <Feedback feedback={feedback} />
       <div className="strategy-toolbar">
-        <button type="submit" disabled={disabled || !selection.selected || selection.loading || selection.failedVersion !== undefined || incompleteExits}>{pending ? (edit ? 'Saving…' : 'Recording…') : (edit ? 'Save trade changes' : 'Record trade')}</button>
-        <Link href={edit ? journalPath + '/' + id : journalPath}>Cancel</Link>
+        <button type="submit" disabled={disabled || !selection.selected || selection.loading || selection.failedVersion !== undefined || incompleteExits || Boolean(quick && !metrics)}>{pending ? (edit ? 'Saving…' : 'Recording…') : (edit ? 'Save trade changes' : 'Record trade')}</button>
+        <Link href={quick ? workspaceHref(quick.accountId) : edit ? journalPath + '/' + id : journalPath}>Cancel</Link>
       </div>
     </form>
   );

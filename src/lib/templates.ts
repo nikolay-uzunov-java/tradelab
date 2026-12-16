@@ -15,6 +15,7 @@ export type TradeTemplate = TemplateConfiguration & {
 export type LoadedTemplate = { template: TradeTemplate; account: TradeOptions['accounts'][number]; strategy: TradeStrategy };
 
 export function readTemplate(form: FormData) {
+  if (form.get('risk_mode') === 'fixed') throw new Error('Trade templates use percentage risk. Select that mode to save a template.');
   const risk = form.get('risk_pct');
   const targets = validateTargetPlan(readActiveTargetPlan(form));
   return {

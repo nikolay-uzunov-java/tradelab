@@ -26,6 +26,7 @@ export async function TemplateEditor({ id, copy, trade }: { id?: string; copy?: 
   if (trade) {
     const original = prefill?.data as TradeDetail;
     if (original.deleted_at) notFound();
+    if (original.fixed_risk_amount != null) return <p role="alert">This trade uses fixed USD risk. Create a percentage-risk template from Templates.</p>;
     initial = configurationFromTrade(original);
     const result = await client.rpc('journal_strategy', { p_id: initial.strategy_id, p_version: initial.strategy_version });
     if (result.error || !result.data) return <p role="alert">The saved strategy version could not be loaded.</p>;

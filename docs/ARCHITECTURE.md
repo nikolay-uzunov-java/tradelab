@@ -62,6 +62,10 @@ Strategy Lab composes a single authorized journal snapshot into a selected resea
 
 Advanced Analytics verifies identity and reuses the authenticated Dashboard scope reader. Each view composes one journal snapshot. The build reuses exact-decimal metrics, rank ordering, canonical drill-down and historical rule matching. The incremental RPC extends targets inside the same statement snapshot. Advanced Analytics uses zero ledger queries. Only bounded chart props go to the cumulative chart client. The heatmap, comparisons and observed group rows render on the server. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md).
 
+## Phase 3.5
+
+Backtesting Workspace uses the regular Journal editor and one account per research project. Project metadata and opening ledger creation share a transaction. The quick-entry RPC verifies account type, lifecycle, project revision and expected balance within the transaction, then calls canonical trade preparation and settlement. Fixed USD and percentage risk share the same journal risk and result contracts. Overview uses separate journal and ledger snapshots, testing days use the journal only, and comparisons read separate single-account reports. See the [Backtesting Workspace specification](BACKTESTING_WORKSPACE.md).
+
 ## Planned boundaries
 
 Supabase PostgreSQL stores tenant data and auditable versions. Private Supabase Storage buckets with owner-scoped policies will hold future screenshots. Vercel is the planned deployment target. Snapshot versioned rules in trades and keep portions subordinate to a single trade. Make balance and journal mutations transactional. Strategy Lab uses deterministic aggregations from eligible closed trades and returns denominators alongside statistics. Keep image processing, import adapters and billing outside the journal's core financial logic.
