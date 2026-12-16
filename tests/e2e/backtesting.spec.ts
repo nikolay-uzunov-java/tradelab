@@ -55,7 +55,7 @@ test('managed project workflow protects repeat entry, testing day, historical ru
   await expect(page.getByLabel('Exit result')).toHaveValue('');
   await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('Fees (USD)', { exact: true })).toHaveValue('0');
-  await expect(page.getByLabel('Direction', { exact: true })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Direction', exact: true })).toBeFocused();
   await expect(page.getByRole('checkbox', { name: /Volume/ })).not.toBeChecked();
   await page.getByRole('link', { name: 'Next date' }).click();
   await expect(page.getByLabel('Trade date', { exact: true })).toHaveValue('2025-01-03');
