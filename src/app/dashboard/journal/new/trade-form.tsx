@@ -72,7 +72,8 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
     catch { return { message: 'The connection was interrupted. Retry this same form to check or complete the save.' }; }
   }, { message: '' });
   useEffect(() => {
-    if (feedback.next) router.replace(feedback.next);
+    // Let the new form manage focus, without a competing route or fragment scroll.
+    if (feedback.next) router.replace(feedback.next, { scroll: false });
   }, [feedback.next, router]);
   const guard = useSubmitGuard(pending);
   const [dirty, setDirty] = useState(false);
@@ -88,7 +89,9 @@ export function TradeForm({ id, today, options, edit, initialTemplate, templates
   });
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (quick?.focus) formRef.current?.querySelector<HTMLElement>('[name="direction"]')?.focus({ preventScroll: true });
+    if (!quick?.focus) return;
+    formRef.current?.closest('#quick-entry')?.scrollIntoView({ block: 'start' });
+    formRef.current?.querySelector<HTMLElement>('[name="direction"]')?.focus();
   }, [quick?.focus]);
   const selection = useTradeStrategy(edit?.strategy ?? initialTemplate?.strategy ?? quick?.strategy ?? null,
     template?.rule_ids ?? trade?.rules.flatMap((rule) => rule.id ? [rule.id] : []) ?? []);

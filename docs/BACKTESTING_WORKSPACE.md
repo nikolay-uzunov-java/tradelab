@@ -43,3 +43,26 @@ Journal analytics retain the 20,000-position and 32 MiB bounds. Ledger analytics
 ## Benchmark methodology
 
 Run `npm.cmd run benchmark:backtesting` with Docker Desktop running. The isolated stack records 100, 1,000 and 10,000 synthetic positions for one managed account across 366 possible historical dates and two strategy versions. A quarter of positions have two exits. SQL measures workspace metadata, journal and ledger snapshots, a bounded history page and quick-entry writes through settlement. Each measured quick write rolls back in a subtransaction after timing to preserve the fixture. The command records one first observation and 15 warm trials. The p95 is interpolated. The Node calculation timings start with parsed SQL results and report uncompressed view-model and chart-prop sizes. Neither benchmark measures browser response or hosted throughput.
+
+## Local baseline
+
+Measured on 15 December 2026 on Windows with Node.js 22.23.2 and a disposable Docker Supabase stack. Each timing cell gives warm median / p95 in milliseconds. Byte counts are the largest uncompressed JSON result for each size. The SQL results stay on the server. The overview column includes bounded chart construction and serialization of chart props. History reads 30 rows plus a look-ahead at offset 30 for the smallest dataset and 300 for the others.
+
+| Operation | 100 positions | 1,000 positions | 10,000 positions | Bytes at 100 / 1,000 / 10,000 |
+| --- | ---: | ---: | ---: | ---: |
+| SQL workspace metadata | 0.111 / 0.453 | 0.104 / 0.381 | 0.138 / 0.381 | 764 / 765 / 766 |
+| SQL journal snapshot | 4.239 / 4.732 | 26.780 / 31.743 | 297.796 / 321.641 | 83,438 / 828,360 / 8,277,574 |
+| SQL ledger snapshot | 0.824 / 1.325 | 7.479 / 8.632 | 89.640 / 95.201 | 33,990 / 338,720 / 3,412,847 |
+| SQL history page | 0.756 / 1.020 | 0.977 / 1.215 | 1.118 / 1.323 | 12,784 / 12,796 / 12,684 |
+| SQL Quick Entry through settlement | 2.318 / 2.909 | 2.256 / 2.883 | 2.425 / 3.397 | 38 / 38 / 38 |
+| Node overview and series | 2.612 / 5.004 | 16.773 / 21.619 | 163.959 / 175.811 | 44,560 / 99,931 / 100,914 |
+| Node testing days | 0.357 / 0.718 | 0.496 / 0.803 | 2.069 / 3.007 | 17,210 / 16,889 / 18,385 |
+
+Chart props measured 22,602 / 53,504 / 54,431 bytes. The two large snapshots dominate the server-side payload at 10,000 positions. The history page and chart props remain bounded. Phase 3.7 retains large-scope analytics optimization. These figures exclude HTTP transport and page rendering. The quick-entry measurement includes the journal revision and ledger posting, excludes commit latency and returns a UUID.
+
+The application calls below count data RPCs by code path, excluding session validation and route prefetching.
+
+- Overview uses three calls, for workspace metadata and one journal and one ledger snapshot. The two snapshot reads run in parallel.
+- Testing days uses two calls, for metadata and one journal snapshot. History uses three, for metadata, one filtered page and journal options.
+- Quick entry uses four reads for a managed account and three for a standalone account. It reads only the selected journal day. A save uses one write RPC before the next page load.
+- Comparison uses two catalog and selection calls plus two snapshots per chosen workspace, up to ten total for four accounts.

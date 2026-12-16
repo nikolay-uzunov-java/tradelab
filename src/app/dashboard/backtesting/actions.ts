@@ -75,5 +75,5 @@ export async function saveBacktestingTrade(account: string, revision: number, re
   revalidatePath(accountsPath);
   revalidatePath(journalPath);
   return { message: 'Trade recorded.', success: true,
-    next: workspaceHref(account, 'quick', input.trade_date) + '&saved=' + request + '#quick-entry' };
+    next: workspaceHref(account, 'quick', input.trade_date) + '&saved=' + request };
 }
