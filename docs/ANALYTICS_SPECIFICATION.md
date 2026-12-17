@@ -1,5 +1,9 @@
 # TradeLab analytics specification
 
+## Calendar periods
+
+The [Trading Calendar](TRADING_CALENDAR.md) applies the shared position metrics to one inclusive UTC month, each Monday–Sunday intersection with it and each historical trade date. Flat dates with positions count in the denominator of profitable-day rate and mean daily P&L. Empty dates do not. Best and worst rank only trading dates by net P&L, with ascending date as the tie-break (first maximum, last minimum). The ledger view separately reconciles the preceding balance and each UTC posting date for one account.
+
 ## Scope and snapshot contract
 
 Phase 3.1 provides a server-side engine for the Dashboard, Strategy Lab, Advanced Analytics, Backtesting and Calendar. The engine is read-only. Each report uses one owner-scoped PostgreSQL statement snapshot, including the trade's current inputs, partial exits and immutable rule definitions. Account and journal reports have separate snapshots. If a future feature needs both views as of the same instant, add a combined read transaction before offering a shared as-of guarantee.

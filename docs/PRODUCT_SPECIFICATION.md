@@ -58,6 +58,10 @@ Use decimal arithmetic and PostgreSQL numeric columns. Round USD half-up to cent
 
 The default win rate counts closed trades with positive net P&L divided by all closed trades with known net P&L, including zero and custom outcomes. Profit factor divides gross positive net P&L by the absolute sum of negative net P&L. Expectancy is average net R over eligible trades, alongside mean USD P&L if displayed. Maximum drawdown is the largest peak-to-subsequent-trough decline on the chosen equity series. Average planned RR uses closed trades with valid planned RR, weighted by position fractions within each trade. TP hit rates use trades eligible for the target as denominator and show eligible counts. Account-level returns and drawdown need cash-flow-adjusted series when deposits and withdrawals are supported.
 
+## Trading Calendar
+
+The [Trading Calendar](TRADING_CALENDAR.md) reconciles positions on historical trade dates with daily and Monday-based weekly totals clipped to the selected month. Select an individual account, managed Backtesting project, standalone workspace or explicit account types. Inspect the contributing trades and compare a single account's actual UTC postings in a separate view. Project quick entry preserves the selected date and respects lifecycle controls.
+
 ## Additional modules and future features
 
-Add a backtesting workspace, trading calendar, JSON backup and restore, CSV export and future import from the TradeLab v1.6 HTML prototype. Future image features include Trade Capture from TradingView and exchange screenshots, automatic form completion, multiple HTF and LTF screenshots, and AI rule recognition. Later services include AI Trade Review, AI Trading Coach, AI Strategy Optimizer, automatic exchange and broker imports, Stripe subscriptions, Free/Pro/Elite plans and an administration dashboard.
+Add JSON backup and restore, CSV export and future import from the TradeLab v1.6 HTML prototype. Future image features include Trade Capture from TradingView and exchange screenshots, automatic form completion, multiple HTF and LTF screenshots, and AI rule recognition. Later services include AI Trade Review, AI Trading Coach, AI Strategy Optimizer, automatic exchange and broker imports, Stripe subscriptions, Free/Pro/Elite plans and an administration dashboard.

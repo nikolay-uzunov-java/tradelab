@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 3.6 Trading Calendar
+
+- Added UTC month navigation, daily position details, partial week totals and single-account ledger activity.
+- Connected Overview, Journal and Backtesting to the filtered calendar and enabled historical quick entry for eligible workspaces.
+- Added a read-only calendar snapshot wrapper, populated upgrade checks, independent financial fixtures and an isolated monthly benchmark.
+
 ## Phase 3.5 Backtesting Workspace
 
 - Added dedicated Backtesting projects, standalone research accounts, fixed-USD risk and a repeated-entry workflow tied to the reviewed virtual balance.
