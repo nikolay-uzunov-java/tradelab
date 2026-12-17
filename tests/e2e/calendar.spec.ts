@@ -77,9 +77,15 @@ test('legacy calendar filter survives refresh and cannot alter the UTC ledger', 
   await expect(field(month, 'Net journal P&L')).toHaveText('+$150.00');
   await page.reload();
   await expect(page.getByRole('region', { name: 'Selected trading day' })).toContainText('Legacy unsettled');
-  await page.getByRole('link', { name: 'Account activity', exact: true }).click();
-  await page.getByRole('link', { name: 'Current month' }).click();
+  const activity = page.getByRole('link', { name: 'Account activity', exact: true });
+  await activity.click();
+  // Both views have a Current month link. Wait for the ledger's navigation to replace the journal's.
+  await expect(activity).toHaveAttribute('aria-current', 'page');
   const ledger = page.getByRole('region', { name: 'Account activity by posting date' });
+  await expect(field(ledger, 'Posted trading P&L')).toHaveText('$0.00');
+  await page.getByRole('link', { name: 'Current month' }).click();
+  await expect(page).toHaveURL(url => url.searchParams.get('view') === 'activity' &&
+    url.searchParams.get('settlement') === 'legacy_unsettled' && !url.searchParams.has('day'));
   await expect(field(ledger, 'Posted trading P&L')).toHaveText('+$50.00');
   await expect(ledger).toContainText('UTC posting date');
 });
