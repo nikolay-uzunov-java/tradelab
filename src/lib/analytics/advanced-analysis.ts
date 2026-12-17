@@ -6,9 +6,9 @@ import { compareTimeframes, durationBand, durationLabels, durationStatistics, ne
 import { recentJournalTrades } from './dashboard';
 import { journalGroupValues, sampleInfo } from './groups';
 import { journalAnalytics } from './journal';
-import { labMetrics, matchCombination, rankedMetric, rankObservedGroups, type LabMetrics } from './lab-analysis';
+import { labMetrics, matchCombination, rankObservedGroups } from './lab-analysis';
 import { labGroupPageSize, labTradePageSize } from './lab-query';
-import { defined } from './metrics';
+import { rankingValue } from './metrics';
 import { retrospectiveJournal } from './series';
 import type { AnalyticsTrade, JournalSnapshot } from './types';
 
@@ -117,17 +117,16 @@ function heatmap(groups: ReadonlyMap<string, Partition>, query: AdvancedQuery) {
       const group = groups.get(identityFor(['timeframes'], [[high, low]]));
       if (!group) return null;
       const count = group.trades.length;
-      const metric = query.heat === 'trades' ? defined(String(count), count) : rankedMetric(labMetrics(group.trades), query.heat);
+      const metric = rankingValue(group.trades, query.heat);
       return { id: groupId(group.identity), count, metric };
     })),
   };
 }
 
-function groupResult(group: Partition, dims: readonly Dimension[], snapshot: JournalSnapshot, warning: number,
-  metrics?: LabMetrics | null, journal?: ReturnType<typeof retrospectiveJournal> | null) {
-  const path = journal ?? retrospectiveJournal(group.trades, snapshot.use_exit_time);
+function groupResult(group: Partition, dims: readonly Dimension[], snapshot: JournalSnapshot, warning: number) {
+  const path = retrospectiveJournal(group.trades, snapshot.use_exit_time);
   return { id: groupId(group.identity), ...groupLabels(dims, group, snapshot), ...sampleInfo(group.trades.length, warning),
-    metrics: metrics ?? labMetrics(group.trades), maxDrawdown: path.drawdownUsd.maximum.amount, recovery: path.recovery };
+    metrics: labMetrics(group.trades), maxDrawdown: path.drawdownUsd.maximum.amount, recovery: path.recovery };
 }
 
 export function composeAdvancedAnalytics(snapshot: JournalSnapshot, query: AdvancedQuery,
@@ -187,8 +186,8 @@ export function composeAdvancedAnalytics(snapshot: JournalSnapshot, query: Advan
   const qualified = [...groups.values()].filter((group) => group.trades.length >= query.min);
   const ranked = rankObservedGroups(qualified, query, snapshot.use_exit_time);
   const offset = (query.groupPage - 1) * labGroupPageSize;
-  const rows = ranked.slice(offset, offset + labGroupPageSize).map(({ group, metrics, journal }) =>
-    groupResult(group, dims, snapshot, query.warning, metrics, journal));
+  const rows = ranked.slice(offset, offset + labGroupPageSize).map(({ group }) =>
+    groupResult(group, dims, snapshot, query.warning));
   return {
     ...base, kind: 'groups' as const, rows, observedGroups: groups.size, eligibleGroups: ranked.length,
     excludedSmall: groups.size - ranked.length,

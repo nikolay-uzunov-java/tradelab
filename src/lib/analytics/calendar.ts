@@ -2,7 +2,7 @@ import type { JournalParams } from '../journal-query';
 import { dashboardHref, type DashboardQuery } from './dashboard-query';
 import { overviewJournalPageSize, recentJournalTrades } from './dashboard';
 import { sampleInfo } from './groups';
-import { number, quotient, tradingMetrics } from './metrics';
+import { number, positionSummary, quotient, tradingMetrics } from './metrics';
 import { realizedAccount } from './series';
 import type { AccountSnapshot, AnalyticsTrade, JournalSnapshot } from './types';
 
@@ -48,11 +48,6 @@ export function dayJournalHref(query: DashboardQuery, date: string) {
   return dashboardHref({ ...query, values: { ...query.values, from: date, to: date } }, { journal: true });
 }
 
-function summary(trades: AnalyticsTrade[]) {
-  const { netPnl, trades: count, wins, losses, zero, winRatePct } = tradingMetrics(trades);
-  return { netPnl, trades: count, wins, losses, zero, winRatePct };
-}
-
 export function calendarReport(snapshot: CalendarSnapshot, period: CalendarPeriod, page = 1) {
   const grouped = new Map<string, AnalyticsTrade[]>();
   for (const trade of snapshot.trades) {
@@ -61,14 +56,14 @@ export function calendarReport(snapshot: CalendarSnapshot, period: CalendarPerio
     else grouped.set(trade.trade_date, [trade]);
   }
   const metrics = tradingMetrics(snapshot.trades);
-  const days = [...grouped].map(([date, trades]) => ({ date, ...summary(trades) }));
+  const days = [...grouped].map(([date, trades]) => ({ date, ...positionSummary(trades) }));
   const profitable = days.filter(d => number(d.netPnl).gt(0)).length;
   const losing = days.filter(d => number(d.netPnl).lt(0)).length;
   const ranked = [...days].sort((a, b) => number(b.netPnl).cmp(a.netPnl) || a.date.localeCompare(b.date));
   const weeks = period.weeks.map(dates => {
     const included = dates.filter(d => d.startsWith(period.month));
     return { dates, from: included[0], to: included[included.length - 1], partial: included.length < 7,
-      tradingDays: included.filter(d => grouped.has(d)).length, ...summary(included.flatMap(d => grouped.get(d) ?? [])) };
+      tradingDays: included.filter(d => grouped.has(d)).length, ...positionSummary(included.flatMap(d => grouped.get(d) ?? [])) };
   });
   const monthly = { metrics, days, weeks, profitable, losing, zero: days.length - profitable - losing,
     best: ranked.at(0), worst: ranked.at(-1), sample: sampleInfo(metrics.trades),

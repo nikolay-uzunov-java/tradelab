@@ -6,25 +6,19 @@ import { composeDashboardJournal, overviewJournalPageSize, recentJournalTrades }
 import { readDashboardQuery, type DashboardAccount, type DashboardStrategy } from './dashboard-query';
 import { readJournalSnapshot, readRealizedAccount } from './server';
 
-async function readAccounts(client: Awaited<ReturnType<typeof requireUser>>) {
-  const accounts: DashboardAccount[] = [];
-  const pageSize = 500;
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client.from('trading_account_details')
-      .select('id,name,account_type,current_balance').order('id').range(offset, offset + pageSize - 1);
-    if (error) return null;
-    accounts.push(...data as DashboardAccount[]);
-    if (data.length < pageSize) return accounts.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  }
-}
+type Choice = DashboardAccount & { project: { name: string; state: import('../backtesting').ProjectState } | null };
 
 export async function readDashboardContext(params: JournalParams) {
   const client = await requireUser();
-  const [accounts, choices] = await Promise.all([readAccounts(client), client.rpc('journal_options')]);
-  if (!accounts || choices.error || !choices.data) return { state: 'unavailable' as const };
+  const choices = await client.rpc('analytics_options');
+  if (choices.error || !choices.data) return { state: 'unavailable' as const };
+  const rows = choices.data.accounts as Choice[];
+  const projects = new Map(rows.flatMap(row => row.project ? [[row.id, row.project] as const] : []));
+  const accounts = rows.map(({ id, name, account_type, current_balance }) => ({ id, name, account_type, current_balance }))
+    .sort((a,b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const options = { accounts, strategies: choices.data.strategies as DashboardStrategy[] };
   try {
-    return { state: 'value' as const, client, options, query: readDashboardQuery(params, options) };
+    return { state: 'value' as const, client, projects, options, query: readDashboardQuery(params, options) };
   } catch (error) {
     return { state: 'invalid' as const, options, message: error instanceof Error ? error.message : 'Check the Overview filters.' };
   }

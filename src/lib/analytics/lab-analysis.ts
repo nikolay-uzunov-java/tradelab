@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { canonicalRules, compareRules, indexRules, partitionJournal, sampleInfo } from './groups';
 import { journalAnalytics } from './journal';
-import { defined, number, ratio, tradingMetrics } from './metrics';
+import { defined, number, rankingValue, ratio, tradingMetrics } from './metrics';
 import { retrospectiveJournal } from './series';
 import type { AnalyticsTrade, HistoricalVersion, JournalSnapshot, Metric } from './types';
 import { recentJournalTrades } from './dashboard';
@@ -76,14 +76,10 @@ export function rankObservedGroups<T extends { identity: string; trades: readonl
   groups: readonly T[], query: Pick<LabQuery, 'sort' | 'order'>, useExitTime: boolean,
 ) {
   return groups.map((group) => {
-    const metrics = query.sort === 'trades' || query.sort === 'drawdown' ? null : labMetrics(group.trades);
-    const journal = query.sort === 'drawdown' && group.trades.length
-      ? retrospectiveJournal(group.trades, useExitTime) : null;
-    const ranking = metrics ? rankedMetric(metrics, query.sort) : query.sort === 'trades'
-      ? defined(String(group.trades.length), group.trades.length)
-      : journal ? defined(journal.drawdownUsd.maximum.amount, group.trades.length)
-        : { state: 'undefined' as const, reason: 'no_eligible_denominator', eligible: 0 };
-    return { group, metrics, journal, ranking };
+    const ranking: Metric = query.sort !== 'drawdown' ? rankingValue(group.trades, query.sort)
+      : group.trades.length ? defined(retrospectiveJournal(group.trades, useExitTime).drawdownUsd.maximum.amount, group.trades.length)
+        : { state: 'undefined', reason: 'no_eligible_denominator', eligible: 0 };
+    return { group, ranking };
   }).sort((a, b) => compareRank(a.ranking, b.ranking, query.order) || compareKey(a.group.identity, b.group.identity));
 }
 const distinctVersions = (trades: readonly AnalyticsTrade[]) =>
@@ -198,13 +194,13 @@ export function composeStrategyLab(snapshot: JournalSnapshot, strategy: string, 
   const qualified = bySize.filter((group) => group.trades.length >= query.min);
   const ranked = rankObservedGroups(qualified, query, snapshot.use_exit_time);
   const offset = (query.groupPage - 1) * labGroupPageSize;
-  const rows = ranked.slice(offset, offset + labGroupPageSize).map(({ group, metrics, journal }) => {
+  const rows = ranked.slice(offset, offset + labGroupPageSize).map(({ group }) => {
     const first = Number(group.key[1]);
     const contributing = distinctVersions(group.trades);
     const rules = dimension === 'rule_combination' ? historiesFor(group.key.slice(1).map(String), versions, contributing) : [];
     const version = dimension === 'strategy_version' ? versions.get(first) : undefined;
-    const stats = metrics ?? labMetrics(group.trades);
-    const path = journal ?? (group.trades.length ? retrospectiveJournal(group.trades, snapshot.use_exit_time) : null);
+    const stats = labMetrics(group.trades);
+    const path = group.trades.length ? retrospectiveJournal(group.trades, snapshot.use_exit_time) : null;
     return {
       id: group.id, title: dimension === 'rule_combination' ? rules.map((rule) => rule.name).join(' + ') || 'No rules selected' : name(group),
       version: version && { number: version.version, name: version.name, ruleCount: version.rules.length },

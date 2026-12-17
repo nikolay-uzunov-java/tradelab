@@ -32,9 +32,12 @@ function drawdowns(points: readonly Point[], percentage = false) {
       peakValue = value;
     }
     const drop = peakValue.minus(value);
-    const amount = percentage ? drop.div(peakValue).mul(100) : drop;
+    const amount = percentage && !drop.isZero() ? drop.div(peakValue).mul(100) : drop;
+    const record = amount.gt(largest);
+    // Compare every point at full precision. Only format a new extreme or the final drawdown.
+    if (!record && point !== points.at(-1)) continue;
     current = { amount: percentage ? adjustedPercent(amount) : roundUsd(amount), peak, trough: point };
-    if (amount.gt(largest)) {
+    if (record) {
       largest = amount;
       maximum = current;
     }
@@ -43,7 +46,7 @@ function drawdowns(points: readonly Point[], percentage = false) {
 }
 
 const dollars = (id: string | null, at: string | null, value: Decimal): Point =>
-  ({ id, at, value: roundUsd(value) });
+  ({ id, at, value: value.toFixed(2) });
 
 export function retrospectiveJournal(trades: readonly AnalyticsTrade[], useExitTime: boolean) {
   let cumulative = number(0);

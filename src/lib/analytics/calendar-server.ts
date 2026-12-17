@@ -1,11 +1,11 @@
 import 'server-only';
 
 import type { JournalParams } from '../journal-query';
-import { calendarActivity, calendarPeriod, calendarReport, type CalendarSnapshot } from './calendar';
+import { calendarActivity, calendarPeriod, calendarReport } from './calendar';
+import { decodeJournal, type CalendarWire } from './compact';
 import { overviewJournalPageSize } from './dashboard';
 import { readDashboardContext } from './dashboard-server';
 import { readAccountSnapshot, unavailable } from './server';
-import type { ProjectState } from '../backtesting';
 
 export async function loadCalendar(params: JournalParams) {
   let period;
@@ -13,17 +13,7 @@ export async function loadCalendar(params: JournalParams) {
   catch { return { state: 'invalid' as const, message: 'Choose a valid UTC month, date and view.' }; }
   const context = await readDashboardContext({ ...params, period: 'custom', from: period.from, to: period.to });
   if (context.state !== 'value') return context;
-  const { client, query, options } = context;
-  const projects = new Map<string, { name: string; state: ProjectState }>();
-  if (options.accounts.some(a => a.account_type === 'backtesting')) {
-    for (let offset = 0; ; offset += 500) {
-      const { data, error } = await client.from('backtesting_projects').select('account_id,name,state')
-        .order('account_id').range(offset, offset + 499);
-      if (error || !data) return unavailable(error?.code);
-      for (const project of data) projects.set(project.account_id, project);
-      if (data.length < 500) break;
-    }
-  }
+  const { client, query, options, projects } = context;
   const accounts = options.accounts.map(({ id, name, account_type }) => {
     const project = projects.get(id);
     return { id, account_type, name: project ? project.name + ' (project)' : name };
@@ -37,13 +27,13 @@ export async function loadCalendar(params: JournalParams) {
     return { ...base, state: 'activity' as const,
       activity: ledger.state === 'value' ? calendarActivity(ledger.snapshot) : ledger };
   }
-  const { data, error } = await client.rpc('calendar_journal_snapshot', {
+  const { data, error } = await client.rpc('calendar_journal_v2', {
     p_account: query.scope.accountId ?? null, p_account_types: query.scope.accountTypes ?? null,
     p_filters: query.filters, p_day: period.day ?? null, p_offset: (query.pageNumber - 1) * overviewJournalPageSize,
   });
   if (error || !data) return { ...base, state: 'failed' as const, reason: unavailable(error?.code).reason };
-  const snapshot = data as CalendarSnapshot;
   try {
+    const snapshot = decodeJournal(data as CalendarWire);
     return { ...base, state: 'journal' as const, types: snapshot.account_types,
       ...calendarReport(snapshot, period, query.pageNumber) };
   } catch {

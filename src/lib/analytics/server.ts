@@ -3,7 +3,8 @@ import 'server-only';
 import { requireUser } from '../supabase/server';
 import { calculateJournal, type JournalRequest } from './journal';
 import { realizedAccount } from './series';
-import type { AccountSnapshot, JournalFilters, JournalScope, JournalSnapshot, Period } from './types';
+import type { JournalFilters, JournalScope, Period } from './types';
+import { decodeAccount, decodeJournal, type JournalWire } from './compact';
 
 type AuthenticatedClient = Awaited<ReturnType<typeof requireUser>>;
 
@@ -15,11 +16,12 @@ export function unavailable(code: string | undefined) {
 }
 
 export async function readJournalSnapshot(client: AuthenticatedClient, scope: JournalScope, filters: JournalFilters) {
-  const { data, error } = await client.rpc('analytics_journal_snapshot', {
+  const { data, error } = await client.rpc('analytics_journal_v2', {
     p_account: scope.accountId ?? null, p_account_types: scope.accountTypes ?? null, p_filters: filters,
   });
   if (error || !data) return unavailable(error?.code);
-  return { state: 'value' as const, snapshot: data as JournalSnapshot };
+  try { return { state: 'value' as const, snapshot: decodeJournal(data as JournalWire) }; }
+  catch { return unavailable(undefined); }
 }
 
 export async function readJournalAnalytics(scope: JournalScope, filters: JournalFilters, request: JournalRequest) {
@@ -29,12 +31,13 @@ export async function readJournalAnalytics(scope: JournalScope, filters: Journal
 }
 
 export async function readAccountSnapshot(client: AuthenticatedClient, accountId: string, period: Period = {}) {
-  const { data, error } = await client.rpc('analytics_account_snapshot', {
+  const { data, error } = await client.rpc('analytics_account_v2', {
     p_account: accountId, p_from: period.date_from ?? null, p_to: period.date_to ?? null,
   });
   if (error) return unavailable(error.code);
   if (!data) return { state: 'unavailable' as const, reason: 'account_unavailable' };
-  return { state: 'value' as const, snapshot: data as AccountSnapshot };
+  try { return { state: 'value' as const, snapshot: decodeAccount(data) }; }
+  catch { return unavailable(undefined); }
 }
 
 export async function readRealizedAccount(client: AuthenticatedClient, accountId: string, period: Period = {}) {
