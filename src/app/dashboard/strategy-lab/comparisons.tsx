@@ -1,3 +1,5 @@
+import { Pages } from '../overview/pages';
+import { SampleFlag } from '../overview/sample';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { displayMetric, metricValue, valueTone, type DisplayUnit } from '@/lib/analytics/dashboard-display';
@@ -85,18 +87,17 @@ export function SideBySide({ left, right, first, second, warning, actions }: {
     <div className={styles.comparison}>
       {[{ label: first, metrics: left, link: actions?.left }, { label: second, metrics: right, link: actions?.right }].map(({ label, metrics, link }) =>
         <section key={label} aria-label={label} className={styles.side}>
-          <h3>{label} <small>n={metrics.trades}</small></h3>
+          <h3>{label} <small>n={metrics.trades}</small>{metrics.trades < warning && <SampleFlag />}</h3>
           <dl className={styles.values}>
             <div><dt>Win rate</dt><dd><Result metric={metrics.winRatePct} unit="percent" /> <small>n={metrics.winRatePct.eligible}</small></dd></div>
             <div><dt>Net P&amp;L</dt><dd>{metrics.trades ? <Money value={metrics.netPnl} /> : 'Undefined'}</dd></div>
             <div><dt>USD expectancy</dt><dd><Result metric={metrics.usdExpectancy} unit="usd" /> <small>n={metrics.usdExpectancy.eligible}</small></dd></div>
-            <div><dt>Net R expectancy</dt><dd><Result metric={metrics.netRExpectancy} unit="r" /> <small>n={metrics.netRExpectancy.eligible}</small></dd></div>
+            <div><dt>Net R expectancy</dt><dd><Result metric={metrics.netRExpectancy} unit="r" /> <small>n={metrics.netRExpectancy.eligible}</small>{metrics.netRExpectancy.eligible < Math.min(warning, metrics.trades) && <SampleFlag />}</dd></div>
           </dl>
           <details><summary>Metric details</summary><MetricList metrics={metrics} /></details>
           {link}
         </section>)}
     </div>
-    {(left.trades < warning || right.trades < warning) && <p className={styles.warning}>Small comparison sample · warning threshold {warning} positions per group.</p>}
     <div className={styles.insight}>
       <Difference name="Win rate" observed={left.winRatePct} reference={right.winRatePct} unit="pp" first={first} second={second} />
       <Difference name="USD expectancy" observed={left.usdExpectancy} reference={right.usdExpectancy} unit="usd" first={first} second={second} />
@@ -140,14 +141,10 @@ export function RuleResults({ report, scope, query }: Context & { report: Report
 
 export function LabPages({ scope, query, total, trades = false }: Context & { total: number; trades?: boolean }) {
   const page = trades ? query.tradePage : query.groupPage;
-  const max = Math.max(1, Math.ceil(total / (trades ? labTradePageSize : labGroupPageSize)));
-  if (page === 1 && max === 1) return null;
   const key = trades ? 'tradePage' : 'groupPage';
-  return <nav className="strategy-toolbar" aria-label={trades ? 'Trade pages' : 'Group pages'}>
-    {page > 1 && <Link prefetch={false} href={labHref(scope, query, { [key]: Math.min(max, page - 1) })}>Previous page</Link>}
-    <span>Page {page} of {max}</span>
-    {page < max && <Link prefetch={false} href={labHref(scope, query, { [key]: page + 1 })}>Next page</Link>}
-  </nav>;
+  return <Pages label={trades ? 'Trade pages' : 'Group pages'} page={page} total={total}
+    size={trades ? labTradePageSize : labGroupPageSize}
+    href={next => labHref(scope, query, { [key]: next })} />;
 }
 
 export function GroupTrades({ scope, query, report }: Context & { report: Report<'trades'> }) {
