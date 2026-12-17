@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { calendarHref } from '@/lib/analytics/calendar';
 import { accountTypes } from '@/lib/accounts';
 import { analyticsError } from '@/lib/analytics/dashboard-display';
 import { dashboardHref, settlementOptions } from '@/lib/analytics/dashboard-query';
@@ -14,6 +15,8 @@ export async function OverviewJournalPage({ params }: { params: JournalParams })
     <div className="strategy-toolbar mb-4">
       <Link href={result.state === 'value' ? dashboardHref(result.query) : '/dashboard'}>Edit Overview filters</Link>
       <Link href="/dashboard/journal">Open standard journal</Link>
+      {result.state === 'value' && <Link href={calendarHref(result.query, result.query.values.to?.slice(0, 7),
+        result.query.values.from === result.query.values.to ? result.query.values.from : undefined)}>Trading Calendar</Link>}
       <Link href="/dashboard/journal/new" className="button">New trade</Link>
     </div>
     {result.state !== 'value'

@@ -55,7 +55,7 @@ export default async function BacktestingWorkspacePage({ params, searchParams }:
         {(Object.entries(views) as [View, string][]).map(([key, title]) =>
           <Link key={key} href={workspaceHref(id, key, day)} prefetch={false} aria-current={key === view ? 'page' : undefined}>{title}</Link>)}
       </nav>
-      <WorkspaceLinks workspace={workspace} day={view === 'quick' || view === 'days' ? day : undefined} />
+      <WorkspaceLinks workspace={workspace} day={view === 'quick' || view === 'days' ? day : undefined} calendarDay={day} />
       {view === 'overview' && <WorkspaceStats workspace={workspace} result={await workspaceReport(client, id)} />}
       {view === 'quick' && <QuickEntry client={client} workspace={workspace} day={day} saved={search.saved} />}
       {view === 'days' && <DailyOverview client={client} id={id} day={day} page={search.page} />}
