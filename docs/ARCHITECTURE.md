@@ -1,5 +1,9 @@
 # Architecture
 
+## Analytics read paths
+
+Server components verify identity, resolve account and strategy selections once, and read compact journal or ledger rows under caller RLS. The server decodes versioned tuples into existing named analytical types. No raw snapshot crosses the client component boundary. There is no shared report cache. Each journal snapshot, ledger snapshot and options query is independent. Workspace comparison retains two reads per selected account with at most four accounts. See the [analytics readiness review](ANALYTICS_READINESS.md).
+
 ## Trading Calendar
 
 The authenticated `/dashboard/calendar` server route uses the shared Overview scope validator, owner-scoped project choices and a single monthly financial snapshot. Journal groups and selected-day pages share one database statement. Account activity reads only the selected account's ledger period and runs the existing reconciliation code on the period and posting days. The browser receives rendered summaries, bounded positions and filter options. Calendar has no mutation actions. [Design and measurements](TRADING_CALENDAR.md).

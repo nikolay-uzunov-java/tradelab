@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 3.7 Analytics integration and hardening
+
+- Added compact journal, calendar and ledger reads with a shared options query and compatibility tests.
+- Reduced repeated metric construction, calendar work and drawdown formatting while retaining exact ranking and full-series extrema.
+- Improved research tables, keyboard navigation, loading and paging. Added cross-module financial reconciliation, repeated Calendar navigation and an isolated release benchmark.
+
 ## Phase 3.6 Trading Calendar
 
 - Added UTC month navigation, daily position details, partial week totals and single-account ledger activity.

@@ -27,7 +27,7 @@ Select a date with touch, pointer or keyboard. Details use the same filters and 
 
 Migration `202612160002_trading_calendar.sql` adds a stable, read-only, security-invoker wrapper with an empty search path and authenticated-only execution. The original journal snapshot lacks per-position risk mode, exact monetary risk and account/project attribution. The wrapper attaches those fields for only the requested page using the same statement snapshot and owner-keyed joins. It checks identity, scope, month, day and offset. RLS continues to apply. No balances or journal records change.
 
-Each view makes one financial RPC, either `calendar_journal_snapshot` or `analytics_account_snapshot`. Account choices and strategy options take two more calls, plus a project lookup when Backtesting accounts exist. Typical total is three or four data calls excluding authentication. Account and project metadata page in batches of 500. There are no per-cell queries. Private pages use authenticated server rendering and private no-store headers. The browser never receives the raw month snapshot. Journal limits remain 20,000 positions and 32 MiB, ledger limit 50,000 movements. Narrow excessive scopes. Query errors are distinct from empty periods.
+Each view makes two data calls excluding authentication. `analytics_options` supplies owned accounts, managed project names and states, and current strategy names. The report uses either `calendar_journal_v2` or `analytics_account_v2`. There are no per-cell queries. Private pages use authenticated server rendering and private no-store headers. The browser never receives the raw month snapshot. Journal limits remain 20,000 positions and 32 MiB, ledger limit 50,000 movements. Narrow excessive scopes. Query errors are distinct from empty periods.
 
 ## Local performance baseline
 
@@ -39,7 +39,7 @@ Run `npm.cmd run benchmark:calendar` with Docker running. The isolated January 2
 | 1,000 | 40.758 / 44.971 | 40.399 / 43.066 | 19.730 / 28.116 | 17.989 / 19.247 | 828,375 / 832,933 | 8,355 / 13,693 |
 | 10,000 | 467.506 / 562.714 | 494.389 / 573.303 | 160.526 / 184.496 | 238.011 / 273.015 | 8,277,589 / 8,282,147 | 9,344 / 13,754 |
 
-The bounded display still requires a full eligible month on the server. Separate navigations may observe subsequent edits. Snapshot optimization remains in Phase 3.7. Hosted throughput and device-specific response times are unmeasured.
+The bounded display still requires a full eligible month on the server. Separate navigations may observe subsequent edits. See [Phase 3.7](ANALYTICS_READINESS.md) for comparable measurements with compact rows. Hosted throughput and device-specific response times are unmeasured.
 
 ## Acceptance and hosted smoke checks
 

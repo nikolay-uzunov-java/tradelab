@@ -58,7 +58,7 @@ Measured on 15 December 2026 on Windows with Node.js 22.23.2 and a disposable Do
 | Node overview and series | 2.612 / 5.004 | 16.773 / 21.619 | 163.959 / 175.811 | 44,560 / 99,931 / 100,914 |
 | Node testing days | 0.357 / 0.718 | 0.496 / 0.803 | 2.069 / 3.007 | 17,210 / 16,889 / 18,385 |
 
-Chart props measured 22,602 / 53,504 / 54,431 bytes. The two large snapshots dominate the server-side payload at 10,000 positions. The history page and chart props remain bounded. Phase 3.7 retains large-scope analytics optimization. These figures exclude HTTP transport and page rendering. The quick-entry measurement includes the journal revision and ledger posting, excludes commit latency and returns a UUID.
+Chart props measured 22,602 / 53,504 / 54,431 bytes. The two large snapshots dominate the server-side payload at 10,000 positions. The history page and chart props remain bounded. See [Phase 3.7 measurements](ANALYTICS_READINESS.md) for current journal, ledger and testing-day costs. These figures exclude HTTP transport and page rendering. The quick-entry measurement includes the journal revision and ledger posting, excludes commit latency and returns a UUID.
 
 The application calls below count data RPCs by code path, excluding session validation and route prefetching.
 

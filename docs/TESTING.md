@@ -1,5 +1,11 @@
 # Testing TradeLab
 
+## Phase 3.7 release checks
+
+Run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd run test:navigation`, `npm.cmd run benchmark:release` and `npm.cmd audit` sequentially. On Linux use npm. Docker must be running. Never run the SQL fixtures directly against a linked or hosted database.
+
+The upgrade suite applies the new compact functions after the populated calendar upgrade, checks permissions and tests binary JSONB at the 32 MiB boundary. A separate disposable legacy user permits explicit settlement without mutating the shared Dashboard fixture. The research tests compare both wire formats under ordinary authentication, reconcile journal and ledger values and check route transitions after edits. The navigation command runs the original Calendar activity regression ten times without retries. The release benchmark is separate from CI. It verifies both count ceilings and produces aggregate timings and query plans. See [analytics readiness](ANALYTICS_READINESS.md).
+
 ## Phase 3.6 calendar checks
 
 `npm.cmd run test:all` includes the December 2026 reference in Vitest, rolled-back PostgreSQL, authenticated PostgREST and Chromium. It checks populated upgrades, fixed and percentage risk, posting dates, partial exits, filtered journal membership, account isolation, lifecycle controls and widths of 1440, 768 and 375 pixels. Local synthetic screenshots go to ignored `test-results/calendar/` outside CI. No hosted credentials are needed.
