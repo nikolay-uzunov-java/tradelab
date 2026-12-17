@@ -1,5 +1,9 @@
 # Database schema
 
+## Calendar read model
+
+`202612160002_trading_calendar.sql` adds `calendar_journal_snapshot(uuid, text[], jsonb, date, integer)`. This stable security-invoker function requires `auth.uid()`, an empty search path and authenticated execution. It validates month bounds and owned identifiers, calls the existing journal snapshot and adds a map keyed by trade ID with account/project names, decimal-string risk and a fixed-mode flag for up to 30 matching positions. Offsets are multiples of 30 through 19,980. Owner-aware joins and RLS apply. Existing data, posting, revision and grant contracts remain intact. [Calendar contract](TRADING_CALENDAR.md).
+
 The Phase 1 migration runs in a transaction. The grants and direct balance editing described in that section apply to the historical Phase 1 schema. Phase 2.4 supersedes those write permissions.
 
 | Object | Purpose |

@@ -14,7 +14,7 @@
    - **Phase 3.3 Strategy Lab** uses the shared engine for deterministic rule, version and combination comparisons, with exact and contains research and trade drill-downs.
    - **Phase 3.4 Advanced Analytics** extends research into timeframes, risk/reward, targets, duration, trading conditions and combined pivots. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md).
    - **Phase 3.5 Backtesting Workspace** adds managed manual research projects, precise fixed and percentage risk, repeated historical quick entry, testing days and separate account comparisons. See the [Backtesting Workspace specification](BACKTESTING_WORKSPACE.md).
-   - **Phase 3.6 Trading Calendar** will extend historical date navigation and summaries across explicitly selected workspaces.
+   - **Phase 3.6 Trading Calendar** provides historical day, clipped week and month reports across explicit scopes, paginated positions and a separate single-account posting view. See the [calendar guide](TRADING_CALENDAR.md).
    - **Phase 3.7 Analytics refinements** retains large-scope analytics optimization and Advanced Analytics table usability improvements.
 
 4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.

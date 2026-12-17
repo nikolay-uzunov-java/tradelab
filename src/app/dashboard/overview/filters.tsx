@@ -11,12 +11,15 @@ const textFilters = [['instrument', 'Instrument', 80], ['session', 'Trading sess
   ['htf', 'Higher timeframe', 40], ['ltf', 'Lower timeframe', 40]] as const;
 
 export function OverviewFilters({ options, values, action = dashboardPath, requireStrategy = false, hidden = [], label,
-  strategyScopedHidden = [] }: {
+  strategyScopedHidden = [], calendarMonth, calendarDay }: {
+  calendarDay?: string;
+  calendarMonth?: string;
   options: Options; values?: DashboardQuery['values']; action?: string;
   requireStrategy?: boolean; hidden?: readonly (readonly [string, string])[]; label?: string;
   strategyScopedHidden?: readonly (readonly [string, string])[];
 }) {
   const [scope, setScope] = useState(values?.account ?? '');
+  const [month, setMonth] = useState(calendarMonth);
   const [period, setPeriod] = useState(values?.preset ?? 'all');
   const [strategy, setStrategy] = useState(values?.strategy ?? '');
   const selected = options.strategies.find((item) => item.id === strategy);
@@ -50,11 +53,15 @@ export function OverviewFilters({ options, values, action = dashboardPath, requi
             <option value="types">Aggregate selected account types</option>
           </select>
         </label>
-        <label>Period (UTC)
+        {calendarMonth ? <label>Calendar month (UTC)
+          <input type="month" name="month" min="1000-01" max="9999-12" required defaultValue={calendarMonth}
+            onChange={event => setMonth(event.target.value)} />
+          {calendarDay && month === calendarMonth && <input type="hidden" name="day" value={calendarDay} />}
+        </label> : <label>Period (UTC)
           <select name="period" value={period} onChange={(event) => setPeriod(event.target.value as typeof period)}>
             {Object.entries(periods).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
           </select>
-        </label>
+        </label>}
         <div className={styles.actions}>
           <button type="submit">Apply filters</button>
           <Link href={action}>Reset</Link>
@@ -67,10 +74,10 @@ export function OverviewFilters({ options, values, action = dashboardPath, requi
           {label}
         </label>)}
       </fieldset>
-      <div hidden={period !== 'custom'} className={styles.customDates}>
+      {!calendarMonth && <div hidden={period !== 'custom'} className={styles.customDates}>
         <label>From date <input name="from" type="date" defaultValue={values?.from} disabled={period !== 'custom'} required /></label>
         <label>To date <input name="to" type="date" defaultValue={values?.to} disabled={period !== 'custom'} required /></label>
-      </div>
+      </div>}
       <details open={expanded} className={styles.advanced}>
         <summary>Trade filters</summary>
         <div className={styles.secondaryFilters}>

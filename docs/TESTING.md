@@ -1,5 +1,11 @@
 # Testing TradeLab
 
+## Phase 3.6 calendar checks
+
+`npm.cmd run test:all` includes the December 2026 reference in Vitest, rolled-back PostgreSQL, authenticated PostgREST and Chromium. It checks populated upgrades, fixed and percentage risk, posting dates, partial exits, filtered journal membership, account isolation, lifecycle controls and widths of 1440, 768 and 375 pixels. Local synthetic screenshots go to ignored `test-results/calendar/` outside CI. No hosted credentials are needed.
+
+Run `npm.cmd run benchmark:calendar` separately with Docker running and no competing disposable stack. See the [calendar guide](TRADING_CALENDAR.md) for measurements and the owner-approved hosted smoke checklist.
+
 The suites exercise three boundaries. Vitest tests validation, exact decimals and isolated action behavior, including existing Auth mocks. The database suite applies every migration to a fresh Supabase Docker project and runs strategy and ledger SQL checks plus two-connection races for strategy publishing and account withdrawals. A second disposable database exercises the original account, journal and trade-management checks on their Phase 2.3 schema, including the upgrade of a populated Phase 2.2 trade. It then applies the ledger migration to a $1,000 opening balance with $1,250.75 current balance, adds a historical template and settles a legacy trade before applying the retry and journal paging migrations. It verifies the immutable revision, template, exact rule membership, ledger and idempotent write after the upgrade. The integration and Playwright projects use real local Supabase Auth, PostgREST, PostgreSQL and Mailpit.
 
 ## Windows and Linux setup

@@ -153,7 +153,7 @@ export function ComparisonCard({ workspace, result, period }: { workspace: Backt
   </article>;
 }
 
-export function WorkspaceLinks({ workspace, day }: { workspace: BacktestingWorkspace; day?: string }) {
+export function WorkspaceLinks({ workspace, day, calendarDay = day }: { workspace: BacktestingWorkspace; day?: string; calendarDay?: string }) {
   const params = new URLSearchParams({ account: workspace.id });
   if (day) { params.set('period', 'custom'); params.set('from', day); params.set('to', day); }
   const lab = new URLSearchParams(params);
@@ -161,6 +161,7 @@ export function WorkspaceLinks({ workspace, day }: { workspace: BacktestingWorks
   const suffix = '?' + params.toString();
   return <nav className={styles.bar} aria-label="Account integrations">
     <Link href={'/dashboard' + suffix}>Dashboard</Link>
+    <Link href={{ pathname: '/dashboard/calendar', query: { account: workspace.id, month: calendarDay?.slice(0, 7), day: calendarDay } }}>Trading Calendar</Link>
     <Link href={'/dashboard/journal?account=' + workspace.id + (day ? '&from=' + day + '&to=' + day : '')}>Trade Journal</Link>
     <Link href={'/dashboard/strategy-lab?' + lab.toString()}>Strategy Lab</Link>
     <Link href={'/dashboard/advanced-analytics' + suffix}>Advanced Analytics</Link>

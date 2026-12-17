@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -241,7 +241,7 @@ async function confirmationReady(env) {
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql', 'analytics.sql', 'backtesting.sql']) {
+  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql', 'analytics.sql', 'backtesting.sql', 'calendar.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });
@@ -269,7 +269,9 @@ async function database() {
       ledger, ledgerUpgrade, templates, presets, tradeRetry, journalPage, finalAssertions, analytics,
       await readFile(join(root, 'supabase', 'tests', 'analytics_upgrade.sql'), 'utf8'), targetDetails,
       await readFile(join(root, 'supabase', 'tests', 'analytics_target_upgrade.sql'), 'utf8'), backtesting,
-      await readFile(join(root, 'supabase', 'tests', 'backtesting_upgrade.sql'), 'utf8')].join('\n'),
+      await readFile(join(root, 'supabase', 'tests', 'backtesting_upgrade.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'migrations', '202612160002_trading_calendar.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'tests', 'calendar_upgrade.sql'), 'utf8')].join('\n'),
   });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
@@ -337,6 +339,7 @@ async function benchmarkResearch() {
 }
 
 async function benchmarkBacktesting() {
+  const name = mode === 'benchmark-calendar' ? 'calendar' : 'backtesting';
   await checkWorkspace();
   const psql = ['exec', '-i', 'supabase_db_' + project, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
   const run = async (file, variables = [], capture = false) => command('docker', [...psql, ...variables], {
@@ -345,7 +348,7 @@ async function benchmarkBacktesting() {
   const output = join(workspace, 'backtesting-benchmark');
   await command(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'),
     '--module', 'commonjs', '--esModuleInterop', '--target', 'es2022', '--types', 'node', '--skipLibCheck',
-    '--strict', '--outDir', output, 'scripts/backtesting-benchmark.ts']);
+    '--strict', '--outDir', output, 'scripts/' + name + '-benchmark.ts']);
   await symlink(join(root, 'node_modules'), join(output, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   await command('docker', [...psql, '-At'], { input: "select version(), current_setting('shared_buffers');" });
   await run('core_setup.sql');
@@ -353,10 +356,10 @@ async function benchmarkBacktesting() {
   let first = 1;
   for (const count of [100, 1000, 10000]) {
     await timed('Seed ' + count + ' synthetic Backtesting trades', () =>
-      run('backtesting_seed.sql', ['-v', 'first=' + first, '-v', 'last=' + count]));
-    await run('backtesting_measure.sql', ['-qAt', '-v', 'count=' + count]);
-    const input = await run('backtesting_payload.sql', ['-qAt'], true);
-    await command(process.execPath, [join(output, 'scripts', 'backtesting-benchmark.js')], { input });
+      run('backtesting_seed.sql', ['-v', 'first=' + first, '-v', 'last=' + count, '-v', 'calendar=' + (name === 'calendar')]));
+    await run(name + '_measure.sql', ['-qAt', '-v', 'count=' + count]);
+    const input = await run(name + '_payload.sql', ['-qAt'], true);
+    await command(process.execPath, [join(output, 'scripts', name + '-benchmark.js')], { input });
     first = count + 1;
   }
 }
@@ -413,6 +416,7 @@ try {
   if (mode === 'benchmark-lab') await timed('Strategy Lab performance baseline', benchmarkResearch);
   if (mode === 'benchmark-advanced') await timed('Advanced Analytics performance baseline', benchmarkResearch);
   if (mode === 'benchmark-backtesting') await timed('Backtesting performance baseline', benchmarkBacktesting);
+  if (mode === 'benchmark-calendar') await timed('Trading Calendar performance baseline', benchmarkBacktesting);
   if (['all', 'integration', 'e2e', 'headed', 'races', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
   if (['integration', 'all', 'races'].includes(mode)) {
     const args = ['test', '--project=integration'];

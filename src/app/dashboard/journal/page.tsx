@@ -28,12 +28,19 @@ export default async function TradingJournal({ searchParams }: { searchParams: P
   ]);
   const trades = results.data as TradeSummary[] | null;
   const narrowed = Object.keys(filters).some((key) => key !== 'state');
+  const calendar = new URLSearchParams();
+  for (const [key, value] of Object.entries({ account: filters.account, strategy: filters.strategy,
+    version: filters.version, direction: filters.direction, month: (filters.to ?? filters.from)?.slice(0, 7),
+    day: filters.from === filters.to ? filters.from : undefined })) {
+    if (value) calendar.set(key, String(value));
+  }
 
   return (
     <>
       <header className="page-heading"><h1>{deleted ? 'Deleted trades' : 'Trade Journal'}</h1></header>
       <div className="strategy-toolbar mb-4">
         <Link href={journalPath + '/new'} className="button">New trade</Link>
+        {!deleted && <Link href={'/dashboard/calendar?' + calendar}>Trading Calendar</Link>}
         <Link href={deleted ? journalPath : journalPath + '?state=deleted'}>{deleted ? 'Active trades' : 'Deleted trades'}</Link>
       </div>
       {options.error && <p role="alert">Account and strategy filter options could not be loaded.</p>}

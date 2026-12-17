@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { calendarHref } from '@/lib/analytics/calendar';
 import { accountTypes } from '@/lib/accounts';
 import { analyticsError, buildChartSeries } from '@/lib/analytics/dashboard-display';
 import { loadDashboard } from '@/lib/analytics/dashboard-server';
@@ -62,6 +63,7 @@ function DashboardReports({ result }: { result: Extract<Awaited<ReturnType<typeo
     <p className={styles.scope}><strong>{activeScope}</strong>
       <span>{periods[query.values.preset]}{query.period.date_from ? ' · ' + periodLabel : ' · UTC'}</span>
       <span>{settlementOptions[query.values.settlement]}</span>
+      <Link href={calendarHref(query, query.values.to?.slice(0, 7), query.values.from === query.values.to ? query.values.from : undefined)}>Trading Calendar</Link>
       {!query.account && journal && <span>Contributing types {journal.accountTypes.length
         ? journal.accountTypes.map((type) => accountTypes[type]).join(', ') : 'None'}</span>}
     </p>

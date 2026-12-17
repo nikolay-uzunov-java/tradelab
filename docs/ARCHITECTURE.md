@@ -1,5 +1,9 @@
 # Architecture
 
+## Trading Calendar
+
+The authenticated `/dashboard/calendar` server route uses the shared Overview scope validator, owner-scoped project choices and a single monthly financial snapshot. Journal groups and selected-day pages share one database statement. Account activity reads only the selected account's ledger period and runs the existing reconciliation code on the period and posting days. The browser receives rendered summaries, bounded positions and filter options. Calendar has no mutation actions. [Design and measurements](TRADING_CALENDAR.md).
+
 ## Phase 1
 
 Next.js App Router, React, strict TypeScript and Tailwind CSS implement the workspace. ESLint and Vitest run independently of the production build. Keep financial input and database decoding in decimal strings and use decimal.js for calculations. Phase 1 originally allowed direct balance edits. Phase 2.4 replaces that path with an append-only ledger.

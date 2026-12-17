@@ -10,6 +10,8 @@ Phase 2.2 adds manual recording and read-only viewing of completed positions. Th
 
 Phase 2.3 adds trade editing, soft deletion and restoration, immutable revision history, and URL-based journal search, filters, sorting and pagination. Editing preserves historical balance and risk unless the user explicitly loads account defaults.
 
+Open **Calendar** to reconcile historical positions by month, clipped week and day. Select one account to inspect its separate UTC ledger activity. The [Trading Calendar guide](docs/TRADING_CALENDAR.md) covers filters, the read-only migration, benchmarks and smoke checks.
+
 ## Windows development
 
 Use Node.js 22.23.2 and npm 10.9.8. In IntelliJ IDEA, select the Node 22 installation as the project runtime. From PowerShell:
