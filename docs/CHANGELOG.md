@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 4.1 JSON backup
+
+- Added on-demand record counts and a complete, unencrypted JSON download in Settings.
+- Added a consistent owner-only read RPC, exact string amounts, deterministic ordering, revision and settlement reconciliation, and SHA-256 integrity metadata.
+- Added populated upgrade, API, session and actual browser download tests plus an isolated benchmark. Restore remains pending.
+
 ## Phase 3.7 Analytics integration and hardening
 
 - Added compact journal, calendar and ledger reads with a shared options query and compatibility tests.
