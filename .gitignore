@@ -6,6 +6,7 @@ node_modules/
 *.pem
 *.key
 credentials*.json
+tradelab-backup-*.json
 .npmrc
 .supabase/
 supabase/.temp/
