@@ -1,3 +1,4 @@
+import { SampleGuide } from '../overview/sample';
 import Link from 'next/link';
 import { accountTypes } from '@/lib/accounts';
 import { advancedHref, advancedPath, advancedSearch, advancedViews, type AdvancedView } from '@/lib/analytics/advanced-query';
@@ -8,7 +9,8 @@ import { labPath, labTradePageSize } from '@/lib/analytics/lab-query';
 import type { JournalParams } from '@/lib/journal-query';
 import { OverviewFilters } from '../overview/filters';
 import { TradeHistory } from '../overview/sections';
-import { Controls, Pages } from './controls';
+import { Pages } from '../overview/pages';
+import { Controls } from './controls';
 import { DurationDetails, GroupSummary, GroupTable, Heatmap, Overview, TargetDetails } from './results';
 import styles from './workspace.module.css';
 
@@ -69,9 +71,7 @@ function Reports({ result: { scope, query, report, options, picker } }: {
             : advancedHref(scope, query, { view, mode: undefined, dimensions: [], match: undefined,
               ruleIds: [], group: undefined, groupPage: 1, tradePage: 1, htfPage: 1, ltfPage: 1, rulePage: 1 })}>{title}</Link>)}
     </nav>
-    {report.lowSample && report.eligible > 0 && <p className={styles.notice}>
-      Small sample · {report.eligible} eligible positions below the threshold of {query.warning}.
-    </p>}
+    <SampleGuide count={report.eligible} threshold={query.warning} />
     <details className="panel"><summary>Interpreting these results</summary>
       <p>These are retrospective journal results based on current active positions. Drawdown is measured in USD from cumulative journal P&amp;L.</p>
       <p>Sample warnings use a heuristic. Each grouping partitions the eligible positions once. Groups from different reports can overlap.</p>

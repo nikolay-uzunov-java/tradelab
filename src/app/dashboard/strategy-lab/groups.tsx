@@ -1,3 +1,4 @@
+import { SampleFlag } from '../overview/sample';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { metricValue } from '@/lib/analytics/dashboard-display';
@@ -84,14 +85,14 @@ export function GroupResults({ scope, query, report }: Context & { report: Repor
     </p>}
     {query.tab === 'count' && report.rows.length > 0 && <RuleCountChart report={report} query={query} />}
     {report.rows.length ? <table className={styles.table} role="table">
-      <thead><tr>{[title, 'Trades · W/L/Z', 'Win rate', 'Net P&L', 'Expectancy', 'Profit factor', 'Avg. RR'].map((head) =>
+      <thead><tr>{[title, 'Trades · W/L/Z', 'Win rate', 'Net P&L', 'USD expectancy', 'Profit factor', 'Avg. RR'].map((head) =>
         <th key={head} scope="col">{head}</th>)}</tr></thead>
       <tbody>{report.rows.map((row) => <tr key={row.id} role="row">
         <th scope="row">
           {row.version ? <Link href={historyLink(scope, row.version.number)}>{row.title} · {row.version.name}</Link> : row.title}
           <small>{row.version ? row.version.ruleCount + ' defined rules' :
             row.contributing.length > 0 ? 'Versions ' + row.contributing.join(', ') : 'No contributing versions'}</small>
-          {row.lowSample && <small className={styles.warning}>Small sample</small>}
+          {row.lowSample && <SampleFlag />}
           {row.rules.some((rule) => rule.changed) && <small className={styles.warning}>Historical definitions changed</small>}
           {row.eligible > 0 && <Link prefetch={false} href={labHref(scope, query, { group: row.id, tradePage: 1 })}>View trades<span className="sr-only"> for {row.title}</span></Link>}
           <details><summary>Group details</summary>
@@ -109,7 +110,7 @@ export function GroupResults({ scope, query, report }: Context & { report: Repor
         <Cell label="Trades · W/L/Z">{row.eligible}<small>{row.metrics.wins}/{row.metrics.losses}/{row.metrics.zero}</small></Cell>
         <Cell label="Win rate"><Result metric={row.metrics.winRatePct} unit="percent" /></Cell>
         <Cell label="Net P&L"><Money value={row.metrics.netPnl} /></Cell>
-        <Cell label="Expectancy"><Result metric={row.metrics.usdExpectancy} unit="usd" /></Cell>
+        <Cell label="USD expectancy"><Result metric={row.metrics.usdExpectancy} unit="usd" /></Cell>
         <Cell label="Profit factor"><Result metric={row.metrics.profitFactor} unit="number" /></Cell>
         <Cell label="Avg. RR"><Result metric={row.metrics.averagePlannedRr} unit="rr" /></Cell>
       </tr>)}</tbody>

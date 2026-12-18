@@ -67,7 +67,8 @@ export function readLabQuery(params: JournalParams) {
     tab: tab as LabTab, sort: (tab === 'rules' ? 'trades' : sort) as LabSort, order,
     chart: chart as LabSort, min: integer('min', 0, 0, 20000), warning: integer('warning', 30, 1, 20000),
     size: size < 0 ? undefined : size,
-    groupPage: integer('gpage', 1, 1),
+    // A trade can have many applicable rules. Only exclusive partitions are bounded by position count.
+    groupPage: integer('gpage', 1, 1, tab === 'rules' ? undefined : Math.ceil(20000 / labGroupPageSize)),
     tradePage: integer('tpage', 1, 1, Math.ceil(20000 / labTradePageSize)),
     match: match as 'exact' | 'contains' | undefined, ruleIds: canonicalRules(rawIds),
     group, side: side as 'selected' | 'unselected' | undefined,

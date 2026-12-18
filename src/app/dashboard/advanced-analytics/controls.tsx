@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Pages } from '../overview/pages';
+
 import { advancedHref, advancedModes, advancedPath, advancedSearch, combinedDimensions, heatMetrics, pickerPageSize,
   strategyDimension, type AdvancedQuery } from '@/lib/analytics/advanced-query';
 import type { DashboardQuery } from '@/lib/analytics/dashboard-query';
@@ -66,16 +68,4 @@ export function Controls({ scope, query, picker }: Context & { picker: {
     </>}
     <button type="submit">Apply analysis settings</button>
   </form>;
-}
-
-export function Pages({ label, page, total, size, href }: {
-  label: string; page: number; total: number; size: number; href: (page: number) => string;
-}) {
-  const max = Math.max(1, Math.ceil(total / size));
-  if (page === 1 && max === 1) return null;
-  return <nav className="strategy-toolbar" aria-label={label}>
-    {page > 1 && <Link prefetch={false} href={href(Math.min(max, page - 1))}>Previous page</Link>}
-    <span>Page {page} of {max}</span>
-    {page < max && <Link prefetch={false} href={href(page + 1)}>Next page</Link>}
-  </nav>;
 }

@@ -1,3 +1,4 @@
+import { SampleGuide } from '../overview/sample';
 import Link from 'next/link';
 import { accountTypes } from '@/lib/accounts';
 import { advancedPath } from '@/lib/analytics/advanced-query';
@@ -61,9 +62,7 @@ function ResearchResults({ result: { scope, lab: query, report, options, picker 
           match: undefined, ruleIds: [], size: undefined, fromVersion: undefined, toVersion: undefined })}>{title}</Link>)}
     </nav>
     {report.eligible === 0 && <p className="panel">No eligible positions in this scope. Change the filters or record a completed trade.</p>}
-    {report.lowSample && report.eligible > 0 && <p className={styles.warning}>
-      Small sample · {report.eligible} eligible positions below the threshold of {query.warning}.
-    </p>}
+    <SampleGuide count={report.eligible} threshold={query.warning} />
     <details className="panel"><summary>Interpreting these comparisons</summary>
       <p>Sample warnings use a heuristic threshold. Rule groups can overlap, while exact combinations, rule counts and versions each partition the journal scope.</p>
       <p>Selection bias, different risk sizes and historic definitions, changing market periods and overfitting can affect the observed results. Associations describe the filtered history. Future outcomes are uncertain.</p>

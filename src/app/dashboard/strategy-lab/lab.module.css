@@ -57,6 +57,14 @@
 .bar::after { content: ''; position: absolute; inset: 0 auto 0 50%; width: 1px; background: #72839a; }
 .bar span { position: absolute; inset: 0 auto 0 50%; background: var(--positive); }
 .bar span[data-negative] { inset-inline: auto 50%; background: var(--negative); }
+.workspace :is(a, summary, select, button, input, [tabindex]):focus-visible { outline: 2px solid #6be4cf; outline-offset: 3px; }
+.workspace nav a, .table summary { min-height: 2.5rem; padding-block: .55rem; }
+.table tbody tr:focus-within { background: #142536; }
+@media (min-width: 1001px) {
+  .table :is(th,td):not(:first-child) { text-align: right; overflow-wrap: anywhere; }
+  .table { table-layout: fixed; }
+  .table thead th:first-child { width: 30%; }
+}
 @media (max-width: 1000px) {
   .table, .table tbody { display: block; }
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { compareRank, composeStrategyLab, definitionDiff, labMetrics, matchCombination, observedDifference } from './lab-analysis';
+import { compareRank, composeStrategyLab, definitionDiff, labMetrics, matchCombination, observedDifference,
+  rankedMetric, rankObservedGroups } from './lab-analysis';
+import { positionSummary, rankingValue, tradingMetrics } from './metrics';
+import { retrospectiveJournal } from './series';
 import { labReference } from './lab-fixture';
 import { describeObservedDifference } from './lab-insights';
 import { labHref, readLabQuery } from './lab-query';
@@ -38,6 +41,57 @@ function groups(tab: 'combinations' | 'count' | 'versions', extra = {}, source =
   if (result.kind !== 'groups') throw Error('Expected groups.');
   return result;
 }
+
+describe('bounded research calculations', () => {
+  const mixed = [
+    { ...trade(1,1,[A],1), net_pnl:'0.01', planned_rr:'2.00000000000000000000000001',
+      net_r:'-0.123456789012', return_pct:null, fees:'0.03' },
+    { ...trade(2,1,[],0), net_r:null, return_pct:'0.000000000001', fees:'0.2' },
+    { ...trade(3,2,[C],-1), net_pnl:'-0.02', net_r:'0.25', return_pct:'-1.000000000000' },
+  ];
+
+  it('matches full metrics for each ranking key including mixed scales and missing denominators', () => {
+    for (const trades of [[], mixed, mixed.slice(0,1), mixed.slice(1,2), mixed.slice(2), fixture.trades]) {
+      const metrics = labMetrics(trades);
+      expect(metrics).toMatchObject(positionSummary(trades));
+      for (const key of ['trades','pnl','profit','win','netr','returns','expectancy','rr'] as const) {
+        expect(rankingValue(trades, key)).toEqual(rankedMetric(metrics, key));
+      }
+    }
+    expect(tradingMetrics(mixed)).toMatchObject({ netPnl:'-0.01', fees:'0.23',
+      averageNetR:{ eligible:2, value:'0.063271605494' },
+      averageTradeReturnPct:{ eligible:2, value:'-0.4999999999995' },
+      averagePlannedRr:{ value:'2.0000000000000000000000000033333' } });
+  });
+
+  it('ranks the complete high-cardinality population with deterministic ties', () => {
+    const groups = Array.from({ length: 20000 }, (_, i) => ({ identity:id(20000-i), trades:[mixed[i === 19999 ? 0 : 1]] }));
+    const ordered = rankObservedGroups(groups, { sort:'netr', order:'desc' }, false);
+    expect(ordered[0].group.identity).toBe(id(1));
+    expect(ordered[0].ranking).toMatchObject({ value:'-0.123456789012' });
+    expect(ordered[1].ranking.state).toBe('undefined');
+    expect(ordered.at(-1)?.group.identity).toBe(id(20000));
+  });
+
+  it('keeps unsampled peak and trough through the journal limit', () => {
+    const trades = Array.from({length:20000}, (_,i) => trade(i, 1, [], [9,-15,6][i] ?? 0));
+    const series = retrospectiveJournal(trades, false);
+    expect(series.points).toHaveLength(240);
+    expect(series.points.every(point => point.id !== trades[1].id)).toBe(true);
+    expect(series.drawdownUsd).toMatchObject({ maximum:{ amount:'15.00', peak:{id:trades[0].id}, trough:{id:trades[1].id} },
+      current:{ amount:'9.00' } });
+    expect(rankObservedGroups([{identity:'a',trades}],{sort:'drawdown',order:'desc'},false)[0].ranking)
+      .toEqual({state:'value',eligible:20000,value:'15.00'});
+  });
+
+  it('rejects oversized or repeated URL controls and preserves the last page', () => {
+    expect(readLabQuery({tab:'combinations',gpage:'2000',tpage:'667'}).groupPage).toBe(2000);
+    expect(readLabQuery({tab:'rules',gpage:'2001'}).groupPage).toBe(2001);
+    for (const params of [{gpage:'2001'},{tpage:'668'},{gpage:'9'.repeat(10000)},{rank:['pnl','win']}]) {
+      expect(() => readLabQuery(params)).toThrow();
+    }
+  });
+});
 
 describe('independent Strategy Lab fixture', () => {
   it('reconciles journal baseline and disjoint partitions', () => {

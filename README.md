@@ -1,5 +1,7 @@
 # TradeLab
 
+Phase 3.7 uses compact, owner-scoped analytics reads across Overview, research, Backtesting and Calendar. The application requires `202612170001_compact_analytics.sql` after the Calendar migration. The previous RPCs remain available. See [analytics readiness](docs/ANALYTICS_READINESS.md) for the financial checks, local benchmarks and outstanding verification.
+
 Trading Journal & Strategy Optimization Platform.
 
 Phase 1 provides an authenticated workspace for creating and editing USD trading accounts, plus an empty overview.

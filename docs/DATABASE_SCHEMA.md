@@ -1,5 +1,16 @@
 # Database schema
 
+## Compact analytics reads
+
+`202612170001_compact_analytics.sql` adds four stable SECURITY INVOKER functions with an empty search path and explicit caller identity checks. EXECUTE is revoked from PUBLIC, anon, authenticated and service_role, then granted only to authenticated. Existing RLS, views, indexes, tables, financial writers, historical versions and earlier RPCs are unchanged.
+
+- `analytics_options()` joins owned accounts to optional project names and states, and strategies to current published names. Returns the full bounded choices or raises TL008.
+- `analytics_journal_v2(uuid,text[],jsonb)` uses per-parameter planning, filters before aggregation and serializes ordered 23-field positions, including five-field exits. The version catalog remains keyed by strategy and version.
+- `calendar_journal_v2(uuid,text[],jsonb,date,integer)` uses the journal in the same statement snapshot and joins at most 30 selected-day positions to their account, project and historical risk.
+- `analytics_account_v2(uuid,date,date)` preserves the preceding opening row and ordered ten-field movement rows.
+
+See `src/lib/analytics/compact.ts` for field order. Monetary quantities and ratios stay decimal strings. The journal and ledger reject more than 20,000 and 50,000 rows respectively. Each snapshot uses the 32 MiB JSONB size limit. Conservative key and alignment allowances of 640 bytes per trade with two exits and 240 per movement trigger an additional original-format check near the cap. This maintains the earlier limit even when compact rows would fit. The upgrade regression tests the populated original contracts and the byte boundary.
+
 ## Calendar read model
 
 `202612160002_trading_calendar.sql` adds `calendar_journal_snapshot(uuid, text[], jsonb, date, integer)`. This stable security-invoker function requires `auth.uid()`, an empty search path and authenticated execution. It validates month bounds and owned identifiers, calls the existing journal snapshot and adds a map keyed by trade ID with account/project names, decimal-string risk and a fixed-mode flag for up to 30 matching positions. Offsets are multiples of 30 through 19,980. Owner-aware joins and RLS apply. Existing data, posting, revision and grant contracts remain intact. [Calendar contract](TRADING_CALENDAR.md).

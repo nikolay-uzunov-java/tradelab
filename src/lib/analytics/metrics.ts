@@ -14,13 +14,27 @@ export function quotient(numerator: Decimal, denominator: Decimal.Value, eligibl
   return defined(asMoney ? roundUsd(result) : ratio(result), eligible);
 }
 
+// PostgreSQL sends fixed-scale decimal strings. Sum their integer coefficients exactly,
+// then convert once for division. Other scales (including hand-built fixtures) retain Decimal arithmetic.
 class Average {
-  sum = number(0);
+  private units = BigInt(0);
+  private extra = number(0);
   count = 0;
+
+  constructor(private readonly scale = 0) {}
+
+  get sum() {
+    return this.units === BigInt(0) ? this.extra : this.extra.plus(this.units.toString() + 'e-' + this.scale);
+  }
 
   add(value: Decimal.Value | null) {
     if (value === null) return;
-    this.sum = this.sum.plus(value);
+    const dot = typeof value === 'string' ? value.length - this.scale - 1 : -1;
+    if (typeof value === 'string' && dot > 0 && value[dot] === '.') {
+      this.units += BigInt(value.slice(0, dot) + value.slice(dot + 1));
+    } else {
+      this.extra = this.extra.plus(value);
+    }
     this.count++;
   }
 
@@ -29,28 +43,75 @@ class Average {
   }
 }
 
+// Calendar partitions and ranking need only a subset of the full position metrics.
+class Outcomes {
+  wins = new Average();
+  losses = new Average();
+
+  add(raw: string) {
+    const pnl = number(raw);
+    if (!pnl.isZero()) (pnl.isPositive() ? this.wins : this.losses).add(pnl);
+    return pnl;
+  }
+
+  summary(trades: number) {
+    const wins = this.wins.count, losses = this.losses.count;
+    return { trades, wins, losses, zero: trades - wins - losses,
+      netPnl: roundUsd(this.wins.sum.plus(this.losses.sum)),
+      winRatePct: quotient(number(wins).mul(100), trades, trades) };
+  }
+
+  profitFactor(eligible: number): Metric {
+    return this.losses.count === 0 && this.wins.count > 0
+      ? { state: 'unbounded', reason: 'no_losses', eligible }
+      : quotient(this.wins.sum, this.losses.sum.abs(), eligible);
+  }
+}
+
+export function positionSummary(trades: readonly AnalyticsTrade[]) {
+  const outcomes = new Outcomes();
+  for (const trade of trades) outcomes.add(trade.net_pnl);
+  return outcomes.summary(trades.length);
+}
+
+export function rankingValue(trades: readonly AnalyticsTrade[],
+  metric: 'trades' | 'profit' | 'win' | 'pnl' | 'netr' | 'rr' | 'returns' | 'expectancy'): Metric {
+  const count = trades.length;
+  if (metric === 'trades') return defined(String(count), count);
+  if (metric === 'profit' || metric === 'win' || metric === 'pnl') {
+    const outcomes = new Outcomes();
+    for (const trade of trades) outcomes.add(trade.net_pnl);
+    if (metric === 'profit') return outcomes.profitFactor(count);
+    const summary = outcomes.summary(count);
+    return metric === 'win' ? summary.winRatePct : defined(summary.netPnl, count);
+  }
+  const field = {netr:'net_r', rr:'planned_rr', returns:'return_pct', expectancy:'net_pnl'} as const;
+  const average = new Average(metric === 'rr' ? 26 : metric === 'expectancy' ? 2 : 12);
+  for (const trade of trades) average.add(trade[field[metric]]);
+  return average.result();
+}
+
 /** Input order is the canonical snapshot order. Groups must preserve this order. */
 export function tradingMetrics(trades: readonly AnalyticsTrade[], { exactUsdExpectancy = false } = {}) {
   const eligible = trades.length;
-  const wins = new Average(), losses = new Average();
-  const planned = new Average(), gross = new Average(), net = new Average();
-  const returns = new Average(), duration = new Average();
+  const outcomes = new Outcomes();
+  const { wins, losses } = outcomes;
+  const planned = new Average(26), gross = new Average(26), net = new Average(12);
+  const returns = new Average(12), duration = new Average();
   const targets = [{ included: 0, hits: 0 }, { included: 0, hits: 0 }];
-  let fees = number(0), commissions = number(0);
+  const feeTotal = new Average(2), commissionTotal = new Average(2);
   let largestWin = number(0), largestLoss = number(0);
   let currentWin = 0, currentLoss = 0, longestWin = 0, longestLoss = 0;
 
   for (const trade of trades) {
-    const pnl = number(trade.net_pnl);
+    const pnl = outcomes.add(trade.net_pnl);
     if (pnl.gt(0)) {
-      wins.add(pnl);
-      largestWin = FinancialDecimal.max(largestWin, pnl);
+      if (pnl.gt(largestWin)) largestWin = pnl;
       currentWin++;
       currentLoss = 0;
       longestWin = Math.max(longestWin, currentWin);
     } else if (pnl.lt(0)) {
-      losses.add(pnl);
-      largestLoss = FinancialDecimal.min(largestLoss, pnl);
+      if (pnl.lt(largestLoss)) largestLoss = pnl;
       currentLoss++;
       currentWin = 0;
       longestLoss = Math.max(longestLoss, currentLoss);
@@ -62,8 +123,8 @@ export function tradingMetrics(trades: readonly AnalyticsTrade[], { exactUsdExpe
     net.add(trade.net_r);
     returns.add(trade.return_pct);
     duration.add(trade.duration_minutes);
-    fees = fees.plus(trade.fees);
-    commissions = commissions.plus(trade.commissions);
+    feeTotal.add(trade.fees);
+    commissionTotal.add(trade.commissions);
     for (const target of trade.targets) {
       const tally = targets[target.position - 1];
       if (!tally) continue;
@@ -72,22 +133,18 @@ export function tradingMetrics(trades: readonly AnalyticsTrade[], { exactUsdExpe
     }
   }
 
+  const fees = feeTotal.sum, commissions = commissionTotal.sum;
   const total = wins.sum.plus(losses.sum);
-  const zero = eligible - wins.count - losses.count;
   const rate = (count: number, denominator = eligible) => quotient(number(count).mul(100), denominator, denominator);
   const averageNetR = net.result();
-  const profitFactor: Metric = losses.count === 0 && wins.count > 0
-    ? { state: 'unbounded', reason: 'no_losses', eligible }
-    : quotient(wins.sum, losses.sum.abs(), eligible);
-
   return {
-    trades: eligible, wins: wins.count, losses: losses.count, zero,
-    winRatePct: rate(wins.count), lossRatePct: rate(losses.count), zeroRatePct: rate(zero),
+    ...outcomes.summary(eligible),
+    lossRatePct: rate(losses.count), zeroRatePct: rate(eligible - wins.count - losses.count),
     positiveNetPnl: roundUsd(wins.sum), absoluteNegativeNetPnl: roundUsd(losses.sum.abs()),
-    netPnl: roundUsd(total), averageWin: wins.result(true), averageLoss: losses.result(true),
+    averageWin: wins.result(true), averageLoss: losses.result(true),
     largestWin: wins.count ? defined(roundUsd(largestWin), wins.count) : undefinedMetric('no_wins'),
     largestLoss: losses.count ? defined(roundUsd(largestLoss), losses.count) : undefinedMetric('no_losses'),
-    profitFactor,
+    profitFactor: outcomes.profitFactor(eligible),
     payoffRatio: wins.count && losses.count
       ? quotient(wins.sum.mul(losses.count), losses.sum.abs().mul(wins.count), wins.count + losses.count)
       : undefinedMetric('requires_wins_and_losses', wins.count + losses.count),

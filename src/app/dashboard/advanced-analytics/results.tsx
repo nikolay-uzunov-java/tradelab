@@ -1,3 +1,4 @@
+import { SampleFlag } from '../overview/sample';
 import Link from 'next/link';
 import type { AdvancedReport } from '@/lib/analytics/advanced-analysis';
 import { advancedHref, heatMetrics, heatPageSize, type AdvancedQuery } from '@/lib/analytics/advanced-query';
@@ -9,7 +10,8 @@ import { number } from '@/lib/analytics/metrics';
 import type { Metric } from '@/lib/analytics/types';
 import { PerformanceChart } from '../overview/chart';
 import { Money } from '../strategy-lab/comparisons';
-import { Pages, type Context } from './controls';
+import { Pages } from '../overview/pages';
+import type { Context } from './controls';
 import styles from './workspace.module.css';
 
 type Report<K extends AdvancedReport['kind']> = Extract<AdvancedReport, { kind: K }>;
@@ -18,7 +20,7 @@ type Group = Report<'groups'>['rows'][number];
 function Value({ metric, unit, threshold, signed = false }: { metric: Metric; unit: DisplayUnit; threshold?: number; signed?: boolean }) {
   return <span title={metric.state === 'value' ? 'Exact value ' + metric.value : undefined}>
     <span data-tone={signed && metric.state === 'value' ? valueTone(metric.value) : undefined}>{displayMetric(metric, unit, signed)}</span>
-    <small className="muted"> · n={metric.eligible}{threshold && metric.eligible < threshold ? ' · Small sample' : ''}</small>
+    <small className="muted"> · n={metric.eligible}{threshold && metric.eligible < threshold ? <SampleFlag /> : null}</small>
   </span>;
 }
 
@@ -84,28 +86,29 @@ export function GroupTable({ scope, query, report }: Context & { report: Report<
     {rows.length ? <>
       {['rr', 'duration', 'sessions', 'direction'].includes(query.view) && <GroupChart rows={rows} query={query} />}
       <div className={styles.scroller} role="region" aria-label="Observed group table" tabIndex={0}>
-        <table className={styles.table}>
+        <table className={styles.table + ' ' + styles.groups}>
           <caption className={styles.sr}>Trade statistics for observed {query.view} groups</caption>
-          <thead><tr>{['Group', 'Positions', 'Win rate', 'Net P&L', 'Profit factor', 'USD expectancy', 'Net R expectancy',
+          <thead><tr>{['Group', 'Positions', 'Net P&L', 'Win rate', 'Profit factor', 'USD expectancy', 'Net R expectancy',
             'Planned RR', 'Average return', 'Max. USD drawdown'].map((title) => <th key={title} scope="col">{title}</th>)}</tr></thead>
           <tbody>{rows.map((row) => <tr key={row.id}>
             <th scope="row"><Link prefetch={false} href={advancedHref(scope, query, { group: row.id, tradePage: 1 })}>{row.title}</Link>
-              {row.lowSample && <small className={styles.badge}>Small sample</small>}
+              {row.lowSample && <SampleFlag />}
               {row.changed && <small className={styles.badge}>Rule definition changed</small>}</th>
-            <td>{row.eligible}</td><td><Value metric={row.metrics.winRatePct} unit="percent" /></td>
-            <td><Money value={row.metrics.netPnl} /></td>
-            <td><Value metric={row.metrics.profitFactor} unit="number" /></td>
-            <td><Value metric={row.metrics.usdExpectancy} unit="usd" signed /></td>
-            <td><Value metric={row.metrics.netRExpectancy} unit="r" signed
+            <td><span className={styles.mobile} aria-hidden="true">Positions</span>{row.eligible}</td>
+            <td><span className={styles.mobile} aria-hidden="true">Net P&L</span><Money value={row.metrics.netPnl} /></td>
+            <td><span className={styles.mobile} aria-hidden="true">Win rate</span><Value metric={row.metrics.winRatePct} unit="percent" /></td>
+            <td><span className={styles.mobile} aria-hidden="true">Profit factor</span><Value metric={row.metrics.profitFactor} unit="number" /></td>
+            <td><span className={styles.mobile} aria-hidden="true">USD expectancy</span><Value metric={row.metrics.usdExpectancy} unit="usd" signed /></td>
+            <td><span className={styles.mobile} aria-hidden="true">Net R expectancy</span><Value metric={row.metrics.netRExpectancy} unit="r" signed
               threshold={row.metrics.netRExpectancy.eligible < row.eligible ? query.warning : undefined} /></td>
-            <td><Value metric={row.metrics.averagePlannedRr} unit="rr" /></td>
-            <td><Value metric={row.metrics.averageTradeReturnPct} unit="percent" signed
+            <td><span className={styles.mobile} aria-hidden="true">Planned RR</span><Value metric={row.metrics.averagePlannedRr} unit="rr" /></td>
+            <td><span className={styles.mobile} aria-hidden="true">Average return</span><Value metric={row.metrics.averageTradeReturnPct} unit="percent" signed
               threshold={row.metrics.averageTradeReturnPct.eligible < row.eligible ? query.warning : undefined} /></td>
-            <td>{metricValue(row.maxDrawdown, 'usd')}</td>
+            <td><span className={styles.mobile} aria-hidden="true">Max. USD drawdown</span>{metricValue(row.maxDrawdown, 'usd')}</td>
           </tr>)}</tbody>
         </table>
       </div>
-    </> : <p>No observed groups on this page.</p>}
+    </> : <p>No observed groups on this page. Reduce the minimum sample or widen the scope.</p>}
     <Pages label="Group pages" page={query.groupPage} total={report.eligibleGroups} size={labGroupPageSize}
       href={(page) => advancedHref(scope, query, { groupPage: page })} />
   </section>;
@@ -162,7 +165,7 @@ export function Heatmap({ scope, query, map }: Context & { map: NonNullable<Repo
                     ' positions, ' + value.eligible + ' metric-eligible'}
                   title={value.state === 'value' ? 'Exact value ' + value.value : undefined}>
                   <strong>{text}</strong><small>n={cell.count}{value.eligible !== cell.count ? ' · metric n=' + value.eligible : ''}</small>
-                  {value.eligible < query.warning && <small>Small sample</small>}
+                  {value.eligible < query.warning && <SampleFlag />}
                 </Link> : <span className="muted">No positions</span>}</td>;
             })}
           </tr>)}</tbody>
@@ -212,10 +215,10 @@ export function TargetDetails({ details, warning }: { details: NonNullable<Repor
           <th scope="row">TP{target.position}</th><td>{target.eligible}</td><td>{target.counts.tp}</td>
           <td>{target.counts.sl}</td><td>{target.counts.be}</td><td>{target.counts.custom}</td>
           <td><Value metric={target.hitRate} unit="percent" threshold={warning} /></td>
-          <td><Value metric={target.planned} unit="rr" threshold={warning} /></td>
-          <td><Value metric={target.realized} unit="r" threshold={warning} /></td>
-          <td><Value metric={target.allocation} unit="percent" threshold={warning} /></td>
-          <td><Value metric={target.weighted} unit="r" threshold={warning} /></td>
+          <td><Value metric={target.planned} unit="rr" /></td>
+          <td><Value metric={target.realized} unit="r" /></td>
+          <td><Value metric={target.allocation} unit="percent" /></td>
+          <td><Value metric={target.weighted} unit="r" /></td>
         </tr>)}</tbody>
       </table>
     </div>

@@ -9,14 +9,12 @@ export function journalAnalytics(snapshot: JournalSnapshot, lowSampleThreshold =
   if (!Number.isSafeInteger(lowSampleThreshold) || lowSampleThreshold < 1) {
     throw new RangeError('Choose a positive analytics sample threshold.');
   }
+  const settled = snapshot.trades.reduce((total, trade) => total + Number(trade.settled), 0);
   return {
     accountTypes: snapshot.account_types,
     sample: sampleInfo(snapshot.trades.length, lowSampleThreshold),
     warnings: interpretation,
-    settlement: {
-      settled: snapshot.trades.filter((trade) => trade.settled).length,
-      legacyUnsettled: snapshot.trades.filter((trade) => !trade.settled).length,
-    },
+    settlement: { settled, legacyUnsettled: snapshot.trades.length - settled },
     metrics: tradingMetrics(snapshot.trades),
     journal: retrospectiveJournal(snapshot.trades, snapshot.use_exit_time),
   };

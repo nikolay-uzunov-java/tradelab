@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'races', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -271,7 +271,9 @@ async function database() {
       await readFile(join(root, 'supabase', 'tests', 'analytics_target_upgrade.sql'), 'utf8'), backtesting,
       await readFile(join(root, 'supabase', 'tests', 'backtesting_upgrade.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'migrations', '202612160002_trading_calendar.sql'), 'utf8'),
-      await readFile(join(root, 'supabase', 'tests', 'calendar_upgrade.sql'), 'utf8')].join('\n'),
+      await readFile(join(root, 'supabase', 'tests', 'calendar_upgrade.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'migrations', '202612170001_compact_analytics.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'tests', 'compact_upgrade.sql'), 'utf8')].join('\n'),
   });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
@@ -364,9 +366,11 @@ async function benchmarkBacktesting() {
   }
 }
 
-async function seedDashboardLegacy(env) {
+async function seedDashboardLegacy(env, label = 'dashboard-legacy') {
   await checkWorkspace();
-  const label = 'dashboard-legacy';
+  const prefix = { 'dashboard-legacy': '25', 'research-legacy': '35', 'research-owner': '45' }[label];
+  if (!prefix) throw Error('Unknown disposable legacy dataset');
+  const legacy = await readFile(join(root, 'supabase', 'tests', 'dashboard_legacy_fixture.sql'), 'utf8');
   const password = 'Tl-' + createHash('sha256').update(token + ':' + label).digest('hex').slice(0, 28) + '!';
   const response = await fetch(origin(ports.api) + '/auth/v1/signup', {
     method: 'POST', headers: { apikey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
@@ -377,12 +381,62 @@ async function seedDashboardLegacy(env) {
   if (!response.ok) throw new Error('Disposable dashboard fixture signup failed.');
 
   await command('docker', ['exec', '-i', 'supabase_db_' + project, 'psql', '-X', '-q', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
-    input: await readFile(join(root, 'supabase', 'tests', 'dashboard_legacy_fixture.sql')),
+    input: legacy.replaceAll('dashboard-legacy@example.test', label + '@example.test')
+      .replaceAll('00000000-0000-4000-8000-00000000025', '00000000-0000-4000-8000-000000000' + prefix),
     capture: true,
   });
 }
 
-async function browser(env) {
+async function benchmarkRelease(env) {
+  await checkWorkspace();
+  await seedDashboardLegacy(env);
+  const output = join(workspace, 'release');
+  await command(process.execPath, [join(root,'node_modules','typescript','bin','tsc'), '--module','commonjs',
+    '--esModuleInterop','--target','es2022','--types','node','--skipLibCheck','--strict','--outDir',output,'scripts/release-benchmark.ts']);
+  await symlink(join(root,'node_modules'), join(output,'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+  const sql = async (name, first, count, capture = false) => command('docker',
+    ['exec','-i','supabase_db_' + project,'psql','-X','-qAt','-U','postgres','-v','ON_ERROR_STOP=1','-v','first='+first,'-v','count='+count,'-v','last='+count],
+    { input: await readFile(join(root,'supabase','benchmarks','release_'+name+'.sql')), capture });
+  await startApp(env);
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(origin(ports.app) + '/login');
+    await page.getByLabel('Email').fill('dashboard-legacy@example.test');
+    await page.getByLabel('Password',{exact:true}).fill('Tl-' + createHash('sha256').update(token + ':dashboard-legacy').digest('hex').slice(0,28) + '!');
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.waitForURL(origin(ports.app) + '/dashboard');
+    let first = 1;
+    for (const n of [100,1000,10000,20000]) {
+      await timed('Seed ' + n, () => sql('seed',first,n));
+      await sql('measure',first,n);
+      const input = await sql('payload',first,n,true);
+      await command(process.execPath,[join(output,'scripts','release-benchmark.js')],{input});
+      const timings = [];
+      for(let i=0;i<=5;i++){
+        const start = performance.now();
+        const response = await page.goto(origin(ports.app) + '/dashboard/calendar?account=00000000-0000-4000-8000-000000000370&month=2024-01&day=2024-01-02');
+        await page.getByRole('region',{name:'Selected trading day'}).waitFor();
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const render = performance.now()-start;
+        if(!response.ok() || !response.headers()['cache-control']?.includes('no-store')) throw Error('Unexpected private response');
+        if(i) timings.push(await page.evaluate(render => {
+          const nav = performance.getEntriesByType('navigation')[0];
+          return {http:nav.responseEnd-nav.requestStart,render,html:nav.decodedBodySize};
+        },render));
+      }
+      for(const field of ['http','render','html']){
+        const values = timings.map(t=>t[field]).sort((a,b)=>a-b);
+        console.log(JSON.stringify({n,field,median:values[2].toFixed(2),p95:(.2*values[3]+.8*values[4]).toFixed(2)}));
+      }
+      first=n+1;
+    }
+    await sql('limits',1,20000);
+  } finally { await browser.close(); }
+}
+
+async function startApp(env) {
   const cwd = join(workspace, 'app');
   await mkdir(cwd);
   for (const item of ['src', 'package.json', 'tsconfig.json', 'next.config.ts', 'postcss.config.mjs']) {
@@ -395,8 +449,12 @@ async function browser(env) {
   });
   app.on('error', () => {});
   await ready(origin(ports.app) + '/login');
+}
+
+async function browser(env) {
+  await startApp(env);
   const projectName = mode === 'session' ? 'session' : 'e2e';
-  await command(process.execPath, [playwright, 'test', '--project=' + projectName, ...(mode === 'headed' ? ['--headed'] : [])], { env });
+  await command(process.execPath, [playwright, 'test', '--project=' + projectName, ...(mode === 'navigation' ? ['--grep', 'legacy calendar filter', '--repeat-each=10'] : []), ...(mode === 'headed' ? ['--headed'] : [])], { env });
 }
 
 try {
@@ -410,6 +468,10 @@ try {
   }
   await timed('Disposable Supabase startup', prepare);
   const env = await status();
+  if (mode === 'benchmark-release') {
+    await confirmationReady(env);
+    await timed('Analytics release benchmark', () => benchmarkRelease(env));
+  }
   if (mode === 'db' || mode === 'all') await timed('Database regressions', database);
   if (mode === 'benchmark') await timed('Core performance baseline', benchmark);
   if (mode === 'benchmark-analytics') await timed('Analytics performance baseline', benchmark);
@@ -417,14 +479,16 @@ try {
   if (mode === 'benchmark-advanced') await timed('Advanced Analytics performance baseline', benchmarkResearch);
   if (mode === 'benchmark-backtesting') await timed('Backtesting performance baseline', benchmarkBacktesting);
   if (mode === 'benchmark-calendar') await timed('Trading Calendar performance baseline', benchmarkBacktesting);
-  if (['all', 'integration', 'e2e', 'headed', 'races', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
+  if (['all', 'integration', 'e2e', 'headed', 'races', 'navigation', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
+  if (['integration', 'all'].includes(mode)) await timed('Research account history', () => seedDashboardLegacy(env, 'research-owner'));
   if (['integration', 'all', 'races'].includes(mode)) {
     const args = ['test', '--project=integration'];
     if (mode === 'races') args.push('--grep', '@race', '--repeat-each=3');
     await timed('Real Supabase API integration', () => command(process.execPath, [playwright, ...args], { env }));
   }
-  if (['e2e', 'headed', 'all'].includes(mode)) await timed('Disposable dashboard fixture', () => seedDashboardLegacy(env));
-  if (['e2e', 'headed', 'all', 'session'].includes(mode)) await timed('Browser scenarios', () => browser(env));
+  if (['e2e', 'headed', 'all', 'navigation'].includes(mode)) await timed('Disposable dashboard fixture', () => seedDashboardLegacy(env));
+  if (['e2e', 'headed', 'all'].includes(mode)) await timed('Disposable legacy settlement fixture', () => seedDashboardLegacy(env, 'research-legacy'));
+  if (['e2e', 'headed', 'all', 'navigation', 'session'].includes(mode)) await timed('Browser scenarios', () => browser(env));
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Test infrastructure failed.');
   process.exitCode = 1;

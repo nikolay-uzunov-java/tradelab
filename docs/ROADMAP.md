@@ -15,7 +15,7 @@
    - **Phase 3.4 Advanced Analytics** extends research into timeframes, risk/reward, targets, duration, trading conditions and combined pivots. See the [Advanced Analytics specification](ADVANCED_ANALYTICS.md).
    - **Phase 3.5 Backtesting Workspace** adds managed manual research projects, precise fixed and percentage risk, repeated historical quick entry, testing days and separate account comparisons. See the [Backtesting Workspace specification](BACKTESTING_WORKSPACE.md).
    - **Phase 3.6 Trading Calendar** provides historical day, clipped week and month reports across explicit scopes, paginated positions and a separate single-account posting view. See the [calendar guide](TRADING_CALENDAR.md).
-   - **Phase 3.7 Analytics refinements** retains large-scope analytics optimization and Advanced Analytics table usability improvements.
+   - **Phase 3.7 Analytics integration and hardening** covers compact snapshot reads, exact ranking, responsive research tables and financial reconciliation. See [analytics readiness](ANALYTICS_READINESS.md) for release evidence and limits.
 
 4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.
