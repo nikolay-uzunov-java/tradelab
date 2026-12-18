@@ -1,5 +1,11 @@
 # Testing TradeLab
 
+## Phase 4.1 JSON export
+
+With Docker running, run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd audit` and `npm.cmd run benchmark:backup` sequentially. On Linux use npm. The benchmark is separate from CI. Only the guarded runner may seed synthetic data.
+
+The upgrade suite verifies a pre-ledger trade through SQL and the Node archive validator. API tests use ordinary sessions for ownership, overlapping edits, legacy settlement, strategy publication and exact decimal checks. Chromium downloads and parses the actual file, deletes temporary downloads in a finally block and checks expired sessions in the separate session suite. Local Settings screenshots use disposable fixture counts only under `test-results/backup`. Never attach an archive, network capture, cookie or raw RPC response to CI artifacts. See [JSON backup](JSON_BACKUP.md).
+
 ## Phase 3.7 release checks
 
 Run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd run test:navigation`, `npm.cmd run benchmark:release` and `npm.cmd audit` sequentially. On Linux use npm. Docker must be running. Never run the SQL fixtures directly against a linked or hosted database.

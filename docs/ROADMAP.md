@@ -17,7 +17,10 @@
    - **Phase 3.6 Trading Calendar** provides historical day, clipped week and month reports across explicit scopes, paginated positions and a separate single-account posting view. See the [calendar guide](TRADING_CALENDAR.md).
    - **Phase 3.7 Analytics integration and hardening** covers compact snapshot reads, exact ranking, responsive research tables and financial reconciliation. See [analytics readiness](ANALYTICS_READINESS.md) for release evidence and limits.
 
-4. **Portability and localization** — JSON backup and restore, CSV export, TradeLab v1.6 import and English/Bulgarian localization.
+4. **Portability and localization**
+   - **Phase 4.1** provides read-only [JSON backup](JSON_BACKUP.md), integrity validation and a counts preview.
+   - **Phase 4.2** will implement authorized JSON restore with identifier remapping and transactional safeguards.
+   - CSV export, TradeLab v1.6 import and English/Bulgarian localization remain future work.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.
 
 The owner has deferred public hosting until the core product is developed and tested locally. Brevo support ticket #5722478 remains an outstanding production email-security requirement.
