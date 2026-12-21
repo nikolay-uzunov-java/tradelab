@@ -76,6 +76,10 @@ describe('untrusted v1 file boundary',()=>{
   it('rejects a newly checksummed file with invalid structure, amounts or references',()=>{
     for (const mutate of [
       (d:BackupData)=>{ d.account_ledger[0].sequence='2'; },
+      (d:BackupData)=>{ d.account_ledger[0].effective_date='0000-01-01'; },
+      (d:BackupData)=>{ d.backtesting_projects[0].defaults.date_from='0001-01-01'; },
+      (d:BackupData)=>{ d.backtesting_projects[0].defaults.instrument='   '; },
+      (d:BackupData)=>{ d.strategy_versions[0].name=' '; },
       (d:BackupData)=>{ d.trading_accounts[0].current_balance='9999.99'; },
       (d:BackupData)=>{ d.trading_accounts[0].current_balance='1e3'; },
       (d:BackupData)=>{ d.trading_accounts[0].created_at='2026-02-29T00:00:00Z'; },

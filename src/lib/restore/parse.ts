@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { BackupLimit, check, entities, keys, type BackupData } from '../backup/schema';
 import { verifyBackup } from '../backup/archive';
 import { restoreLimits as limit } from './limits';
@@ -91,9 +92,24 @@ export function inspectDocument(input: unknown) {
 }
 
 function validateHistory(data: BackupData) {
+  function required(record:Record<string,unknown>, names:string[]) {
+    for (const name of names) check(typeof record[name] === 'string' && record[name].trim());
+  }
+  for (const version of data.strategy_versions) required(version,['name']);
+  const settings = ['instrument','higher_timeframe','lower_timeframe'];
+  for (const template of data.trade_templates) required(template,['name','session_name',...settings]);
+  for (const project of data.backtesting_projects) {
+    required(project,['name']);
+    required(project.defaults,settings);
+    for (const key of ['date_from','date_to']) {
+      const date = project.defaults[key];
+      check(date === null || String(date) >= '1000-01-01');
+    }
+  }
   const ranks = new Map<string, number>();
   const used = new Set<string>();
   for (const r of data.strategy_version_rules) {
+    required(r,['name']);
     const k = r.strategy_id + ':' + r.version;
     check(r.position === (ranks.get(k) ?? 0) + 1);
     ranks.set(k,r.position);
@@ -102,7 +118,15 @@ function validateHistory(data: BackupData) {
   check(used.size === data.strategy_rules.length);
   let prior: Record<string,unknown> | undefined;
   const lifecycle = new Set(['revision','updated_at','deleted_at','settlement_enabled','account_current_balance','account']);
-  for (const {snapshot:s,operation} of data.trade_revisions) {
+  const settlements = new Map(data.trade_settlements.map(row => [row.trade_id,row]));
+  for (const {snapshot:s,operation,trade_id,revision} of data.trade_revisions) {
+    required(s,['account','strategy','session_name','outcome_label',...settings]);
+    // The immutable activation revision of a legacy trade precedes its explicit posting.
+    if (s.settlement_enabled !== undefined) {
+      const settlement = settlements.get(trade_id);
+      check(s.settlement_enabled === (!!settlement &&
+        (settlement.mode === 'automatic' || revision > settlement.activated_revision)));
+    }
     check((s.duration_days as number) <= 999999 && (s.trade_date as string) >= '1000-01-01');
     for (const name of ['entry_at','exit_at']) {
       if (s[name] !== null) check(/:00(?:Z|\+00:00)$/.test(String(s[name])));
@@ -120,7 +144,7 @@ function validateHistory(data: BackupData) {
       if (operation !== 'edited') {
         for (const k of Object.keys(s)) {
           if (lifecycle.has(k)) continue;
-          check(JSON.stringify(prior[k] ?? null) === JSON.stringify(s[k]));
+          check(isDeepStrictEqual(prior[k] ?? null, s[k]));
         }
       }
     }

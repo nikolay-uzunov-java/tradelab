@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { serializeBackup, validatedBody, verifyBackup } from '../../src/lib/backup/archive';
+import { manifest, type BackupData } from '../../src/lib/backup/schema';
 import { databaseRequest } from '../../src/lib/restore/authorize';
 import { remap } from '../../src/lib/restore/remap';
 import { inspectDocument, parseDocument } from '../../src/lib/restore/parse';
@@ -18,6 +19,27 @@ test('two empty destinations restore all fifteen collections and continue journa
   const original = await backup(source.client);
   const dest = await provision('restore-destination');
   const second = await provision('restore-another');
+  // Re-sign each corruption with the real v1 checksum. Neither knowledge of
+  // the file format nor self-consistent manifest counts authorize an import.
+  const snapshot = validatedBody({exportedAt:original.exportedAt,data:original.data,manifest:original.manifest});
+  for (const damage of [
+    (d:BackupData) => {
+      const trade = d.trades.find(t => t.id===source.reference)!;
+      trade.net_pnl = '51.64';
+      d.trade_revisions.find(r => r.trade_id===trade.id)!.snapshot.net_pnl = trade.net_pnl;
+    },
+    (d:BackupData) => { d.trade_settlements = d.trade_settlements.filter(s => s.trade_id!==source.reference); },
+    (d:BackupData) => { d.trade_revisions.find(r => r.trade_id===source.ids[3])!.snapshot.account_id = crypto.randomUUID(); },
+    (d:BackupData) => { d.trade_template_rules[0].strategy_version = 2; },
+    (d:BackupData) => { d.account_ledger.find(m => m.trade_id===source.reference)!.trade_revision = 99; },
+    (d:BackupData) => { d.trade_revisions.find(r => r.trade_id===source.reference)!.snapshot.settlement_enabled = false; },
+  ]) {
+    const changed = structuredClone(snapshot);
+    damage(changed.data);
+    changed.manifest = manifest(changed.data);
+    const file = serializeBackup(changed);
+    expect(() => inspectDocument(parseDocument(file))).toThrow();
+  }
   const payload = JSON.stringify(remap(original.data));
   const req = crypto.randomUUID();
   const args = databaseRequest(dest.id,req,original.digest,payload);

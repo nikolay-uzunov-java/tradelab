@@ -82,7 +82,7 @@ export function RestorePanel() {
     <h2 id="restore-heading">Restore from Backup</h2>
     <p className="muted text-sm">TradeLab JSON v1 · USD · Up to 48 MiB and 180,000 records. Restore requires an empty workspace. Existing data cannot be merged or replaced.</p>
     <div className="flex flex-wrap items-end gap-3">
-      <label className="min-w-0 flex-1">JSON backup file
+      <label className="min-w-0 grow basis-72">JSON backup file
         <input ref={input} className="mt-2 block w-full min-w-0 text-sm file:mr-3 file:cursor-pointer file:rounded file:bg-slate-700 file:px-3 file:py-2"
           type="file" accept=".json,application/json" disabled={!!pending} onChange={event => select(event.target.files?.[0])}/>
       </label>
@@ -116,7 +116,7 @@ export function RestorePanel() {
         !preview.rows ? <p>Empty backup. Nothing to restore. Your workspace remains empty.</p> :
         <div className="space-y-3 rounded-lg border border-amber-400/30 p-4">
           <p>Destination is empty. This will create the complete history, including deleted trades and financial movements. This action cannot be undone here.</p>
-          <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 shrink-0" checked={confirmed}
+          <label className="flex cursor-pointer items-start gap-3"><input type="checkbox" className="mt-1 size-5! shrink-0 accent-teal-300" checked={confirmed}
             disabled={!!pending} onChange={e => setConfirmed(e.target.checked)}/>I confirm restoration into this signed-in workspace.</label>
           <button type="button" disabled={!confirmed || !!pending} onClick={() => submit('confirm')}>Restore all records</button>
         </div>}

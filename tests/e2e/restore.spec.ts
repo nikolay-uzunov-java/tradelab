@@ -73,6 +73,8 @@ test('complete browser round trip preserves all collections and financial screen
   for (const width of [1440,768,375]) {
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const consent = await panel.getByRole('checkbox').boundingBox();
+    expect(consent?.width).toBe(20);
     await mkdir('test-results/restore',{recursive:true});
     await page.screenshot({path:'test-results/restore/settings-'+width+'.png',fullPage:true,animations:'disabled',
       mask:[page.locator('input[type=password],input[type=text]')]});
