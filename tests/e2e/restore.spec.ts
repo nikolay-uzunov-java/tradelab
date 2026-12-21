@@ -17,10 +17,14 @@ async function inspectScreens(page: Page, data: ReturnType<typeof verifyBackup>[
   const scope = '?account=' + account.id;
   const baseline = scope + '&strategy=' + account.strategy_id;
   const metric = (name:string) => page.getByText(name,{exact:true}).locator('..').locator('dd').first();
-  for (const path of ['/dashboard'+scope,'/dashboard/backtesting/'+account.id,'/dashboard/calendar'+scope+'&month=2025-01']) {
-    await page.goto(path);
-    await expect(metric('Net journal P&L').or(metric('Journal net P&L')).first()).toHaveText('+$144.13');
-  }
+  await page.goto('/dashboard'+scope);
+  const pnl = metric('Journal net P&L');
+  await expect(pnl.locator('span[data-tone]')).toHaveText('+$144.13');
+  await expect(pnl.locator('small')).toHaveText('Current eligible positions');
+  await page.goto('/dashboard/backtesting/'+account.id);
+  await expect(metric('Journal net P&L')).toHaveText('+$144.13');
+  await page.goto('/dashboard/calendar'+scope+'&month=2025-01');
+  await expect(metric('Net journal P&L')).toHaveText('+$144.13');
   await page.goto('/dashboard/calendar'+scope+'&view=activity');
   await expect(metric('Posted trading P&L')).toHaveText('+$144.13');
   for (const name of ['strategy-lab','advanced-analytics']) {
@@ -54,8 +58,16 @@ test('complete browser round trip preserves all collections and financial screen
   await page.goto('/dashboard/settings');
   const panel = page.getByRole('region',{name:'Restore from Backup'});
   await panel.getByLabel('JSON backup file').setInputFiles({name:'source.json',mimeType:'application/json',buffer});
+  const preview = page.waitForResponse(response => response.url().endsWith('/api/restore'));
   await panel.getByRole('button',{name:'Validate backup'}).click();
   await expect(panel.getByText('SHA-256 and financial checks passed')).toBeVisible();
+  const response = await preview;
+  expect(response.headers()['cache-control']).toContain('no-store');
+  const headers = {origin:new URL(page.url()).origin,'x-tradelab-restore':'confirm',
+    'x-restore-preview':(await response.json()).token,'content-type':'application/json'};
+  expect((await page.request.post('/api/restore',{headers,data:buffer})).status()).toBe(409);
+  expect((await page.request.post('/api/restore',{headers:{...headers,'x-restore-consent':'restore-all'},
+    data:Buffer.concat([buffer, Buffer.from('\n')])})).status()).toBe(409);
   await expect(panel.getByText('Current $1,144.13')).toBeVisible();
   expect((await owner.client.rpc('restore_eligible_v1')).data).toBe(true);
   for (const width of [1440,768,375]) {
