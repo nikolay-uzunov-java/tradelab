@@ -64,8 +64,10 @@ The [Trading Calendar](TRADING_CALENDAR.md) reconciles positions on historical t
 
 ## Portable user data
 
-Settings provides a counts preview and a complete [JSON v1 backup](JSON_BACKUP.md) of the signed-in user's business data, including deleted positions, all revisions, historical rules and ledger entries. A download must be internally consistent or fail in full. Do not retain a server copy or include authentication or request secrets. Explain that the file is unencrypted and that a restore workflow is still pending.
+Settings provides a counts preview and a complete [JSON v1 backup](JSON_BACKUP.md) of the signed-in user's business data, including deleted positions, all revisions, historical rules and ledger entries. A download must be internally consistent or fail in full. Do not retain a server copy or include authentication or request secrets. Explain that the file is unencrypted.
+
+[Restore from Backup](JSON_RESTORE.md) supports full v1 restoration into the current authenticated user's empty workspace. Validation shows the archive metadata, eligibility, record counts and account balances before explicit confirmation. Preserve the complete financial history under fresh IDs. Empty files have no effect. Reject merging, partial import, replacement, repeated insertion and automatic settlement of old positions.
 
 ## Additional modules and future features
 
-Add validated JSON restore in Phase 4.2, CSV export and future import from the TradeLab v1.6 HTML prototype. Future image features include Trade Capture from TradingView and exchange screenshots, automatic form completion, multiple HTF and LTF screenshots, and AI rule recognition. Later services include AI Trade Review, AI Trading Coach, AI Strategy Optimizer, automatic exchange and broker imports, Stripe subscriptions, Free/Pro/Elite plans and an administration dashboard.
+Add CSV export and future import from the TradeLab v1.6 HTML prototype. Future image features include Trade Capture from TradingView and exchange screenshots, automatic form completion, multiple HTF and LTF screenshots, and AI rule recognition. Later services include AI Trade Review, AI Trading Coach, AI Strategy Optimizer, automatic exchange and broker imports, Stripe subscriptions, Free/Pro/Elite plans and an administration dashboard.

@@ -287,6 +287,11 @@ async function database() {
     capture: true,
   });
   await command(process.execPath, [verifier, '--verify-upgrade'], { input: upgradeBackup });
+  const remapped = await command(process.execPath, [verifier, '--remap-upgrade'], { input: upgradeBackup, capture:true });
+  const roundTrip = await readFile(join(root,'supabase','tests','restore_upgrade.sql'),'utf8');
+  await command('docker', [...psql, '-qAt', '-d', 'tradelab_upgrade'], {
+    input:roundTrip.replace('-- UPGRADE PAYLOAD --', () => remapped.trim()), capture:true,
+  });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
 }

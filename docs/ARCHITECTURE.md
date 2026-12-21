@@ -4,6 +4,12 @@
 
 The Settings panel requests counts separately on demand. A same-origin POST verifies the Auth user, calls one read-only invoker RPC with that user's session and validates the returned snapshot in Node. PostgreSQL holds the consistent read snapshot while collecting all sections. Preview counts are never reused for file generation. The server verifies relationships, replays settlement checks against immutable movements and hashes a canonical UTF-8 envelope before responding. No financial record is written. Only the download request transfers business records to the browser. See the [backup contract](JSON_BACKUP.md).
 
+## Restore boundary
+
+Settings sends the selected file to a private same-origin POST twice. The first call validates v1 and returns eligibility, a bounded counts manifest, account summaries and a short-lived file-bound confirmation. The second requires consent, repeats validation, generates independent structured IDs, verifies the destination user again and signs the exact database payload. Both calls use the user's ordinary session. No service key, retained archive, source owner or client-submitted totals authorize writes.
+
+A single definer RPC serializes against root creation, checks for a completed replay or an empty workspace, reconstructs history without reposting it and reconciles before commit. Durable receipts replace process-local locking for correctness. Worker admission limits memory pressure only. See [JSON restore](JSON_RESTORE.md).
+
 ## Analytics read paths
 
 Server components verify identity, resolve account and strategy selections once, and read compact journal or ledger rows under caller RLS. The server decodes versioned tuples into existing named analytical types. No raw snapshot crosses the client component boundary. There is no shared report cache. Each journal snapshot, ledger snapshot and options query is independent. Workspace comparison retains two reads per selected account with at most four accounts. See the [analytics readiness review](ANALYTICS_READINESS.md).

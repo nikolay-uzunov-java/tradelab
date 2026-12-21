@@ -4,7 +4,7 @@
 
 In Settings, open **Data and Backup**. **Preview record counts** runs a lightweight count query. **Download full backup** takes a new snapshot, checks it and sends a single JSON file to the browser. The preview can become stale. The file's own manifest describes its contents. Completion in the UI means that the browser received the file and was asked to save it. Check the browser's Downloads list and file location.
 
-The file is **unencrypted** and includes private financial data, user-entered notes and descriptions. Keep it in protected storage. Never paste the archive into a ticket or upload it to a public checksum site. TradeLab retains no server-side archive. **Phase 4.1 provides export only. Restore is planned for Phase 4.2.** This file cannot recover a database server or a lost sign-in.
+The file is **unencrypted** and includes private financial data, user-entered notes and descriptions. Keep it in protected storage. Never paste the archive into a ticket or upload it to a public checksum site. TradeLab retains no server-side archive. [Restore](JSON_RESTORE.md) requires an empty destination and has lower resource limits. This file cannot recover a database server or a lost sign-in.
 
 ## Contract and inventory
 
@@ -67,6 +67,6 @@ Run `npm.cmd run benchmark:backup` with Docker already running. The guarded disp
 
 These are short local samples. The largest SQL snapshot was 85,031,739 bytes. Memory grows with the file and its parsed representation. Long notes and numerous revisions can reach limits much earlier. These measurements do not establish hosted throughput, available memory or a guaranteed maximum trade count. Test the actual hosting stack before enabling large exports there.
 
-## Future restore boundary
+## Restore boundary
 
-Treat every file as hostile, even with a matching digest. Before accepting uploads, bound the raw stream, depth and string sizes, reject duplicate JSON object keys and invalid UTF-8, enforce supported versions, verify the checksum and rerun structural, reference and financial checks. The current in-memory verifier handles files produced by this exporter. It is not an upload endpoint. Require fresh destination authorization. Generate a destination-specific ID map for all entities and nested references, including the project/account identity and rule/version membership. Never trust a source owner, replay old requests, settle legacy positions automatically or post existing ledger history twice. A future restore needs collision handling, explicit consent, atomic rollback and post-restore reconciliation.
+The [restore endpoint](JSON_RESTORE.md) runs bounded parsing, v1 validation, schema-aware identity remapping and transactional reconciliation. It accepts a maximum of 48 MiB and 180,000 records. A successful export can exceed those limits. No merge, destructive replacement or account recovery is available. The destination's private restore receipt and signing key are operational state and never belong in the 15 portable collections.
