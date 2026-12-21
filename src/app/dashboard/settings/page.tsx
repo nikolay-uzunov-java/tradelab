@@ -1,5 +1,6 @@
 import { PasswordForm } from '@/app/(auth)/password-form';
 import { BackupPanel } from './backup-panel';
+import { RestorePanel } from './restore-panel';
 
 export default function Settings() {
   return (
@@ -12,6 +13,7 @@ export default function Settings() {
           <PasswordForm mode="change" />
         </section>
         <BackupPanel />
+        <RestorePanel />
       </div>
     </>
   );

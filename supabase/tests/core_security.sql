@@ -6,7 +6,7 @@ declare
   expected_private text[] := array['create_tradelab_profile','initialize_account_ledger','post_trade_settlement'];
   expected_rpc text[] := array['save_strategy','duplicate_strategy','set_strategy_archived','record_trade','edit_trade',
     'set_trade_deleted','create_ledger_account','record_account_movement','settle_legacy_trade','mutate_trade_template',
-    'save_backtesting_project','set_backtesting_state','record_backtesting_trade'];
+    'save_backtesting_project','set_backtesting_state','record_backtesting_trade','restore_backup_v1'];
 begin
   foreach relation in array array['profiles','trading_accounts','strategies','strategy_versions','strategy_rules',
     'strategy_version_rules','trades','trade_selected_rules','trade_exits','trade_revisions',
