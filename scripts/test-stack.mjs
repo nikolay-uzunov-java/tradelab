@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'benchmark-backup', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'benchmark-restore', 'benchmark-backup', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -189,6 +189,8 @@ async function status() {
   await ready(origin(ports.mail) + '/api/v1/messages');
   return {
     ...safeEnv, TRADELAB_TEST_MARKER: join(workspace, 'isolation.json'), TRADELAB_TEST_TOKEN: token,
+    TRADELAB_RESTORE_SECRET: (await command('docker', ['exec','supabase_db_' + project,'psql','-X','-qAt','-U','postgres',
+      '-c',"select encode(secret,'hex') from restore_private.signing_key"], {capture:true})).trim(),
     NEXT_PUBLIC_SUPABASE_URL: origin(ports.api), NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
     TRADELAB_TEST_MAIL: origin(ports.mail), TRADELAB_TEST_APP: origin(ports.app),
   };
@@ -241,7 +243,7 @@ async function confirmationReady(env) {
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql', 'analytics.sql', 'backtesting.sql', 'calendar.sql']) {
+  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql', 'analytics.sql', 'backtesting.sql', 'calendar.sql', 'restore.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });
@@ -275,7 +277,9 @@ async function database() {
       await readFile(join(root, 'supabase', 'migrations', '202612170001_compact_analytics.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'tests', 'compact_upgrade.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'migrations', '202612180001_json_backup.sql'), 'utf8'),
-      await readFile(join(root, 'supabase', 'tests', 'backup_upgrade.sql'), 'utf8')].join('\n'),
+      await readFile(join(root, 'supabase', 'tests', 'backup_upgrade.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'migrations', '202612210001_json_restore.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'tests', 'restore.sql'), 'utf8')].join('\n'),
   });
   const verifier = await compileBackupTool();
   const upgradeBackup = await command('docker', [...psql, '-qAt', '-d', 'tradelab_upgrade'], {
@@ -376,7 +380,7 @@ async function benchmarkBacktesting() {
 
 async function seedDashboardLegacy(env, label = 'dashboard-legacy') {
   await checkWorkspace();
-  const prefix = { 'dashboard-legacy': '25', 'research-legacy': '35', 'research-owner': '45', 'backup-api': '55', 'backup-browser': '65' }[label];
+  const prefix = { 'dashboard-legacy': '25', 'research-legacy': '35', 'research-owner': '45', 'backup-api': '55', 'backup-browser': '65', 'restore-api': '75', 'restore-browser': '85' }[label];
   if (!prefix) throw Error('Unknown disposable legacy dataset');
   const legacy = await readFile(join(root, 'supabase', 'tests', 'dashboard_legacy_fixture.sql'), 'utf8');
   const password = 'Tl-' + createHash('sha256').update(token + ':' + label).digest('hex').slice(0, 28) + '!';
@@ -395,26 +399,45 @@ async function seedDashboardLegacy(env, label = 'dashboard-legacy') {
   });
 }
 
-async function compileBackupTool() {
+async function compileBackupTool(tool = 'backup-benchmark') {
   await checkWorkspace();
   const output = join(workspace, 'backup');
   await command(process.execPath, [join(root,'node_modules','typescript','bin','tsc'), '--module','commonjs',
-    '--esModuleInterop','--target','es2022','--types','node','--skipLibCheck','--strict','--outDir',output,'scripts/backup-benchmark.ts']);
+    '--esModuleInterop','--target','es2022','--types','node','--skipLibCheck','--strict','--outDir',output,'scripts/'+tool+'.ts']);
   await symlink(join(root,'node_modules'), join(output,'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
-  return join(output,'scripts','backup-benchmark.js');
+  return join(output,'scripts',tool+'.js');
 }
 
 async function benchmarkBackup() {
-  const script = await compileBackupTool();
+  const restore = mode === 'benchmark-restore';
+  const script = await compileBackupTool(restore ? 'restore-benchmark' : 'backup-benchmark');
   const sql = async (name, first, last, capture = false) => command('docker',
     ['exec','-i','supabase_db_' + project,'psql','-X','-qAt','-U','postgres','-v','ON_ERROR_STOP=1','-v','first='+first,'-v','last='+last],
     { input: await readFile(join(root,'supabase','benchmarks','backup_'+name+'.sql')), capture });
   let first = 1;
   for (const n of [100,1000,10000,20000]) {
     await timed('Seed ' + n, () => sql('seed',first,n));
-    await sql('measure',first,n);
+    if (!restore) await sql('measure',first,n);
     const input = await sql('payload',first,n,true);
-    await command(process.execPath,[script],{input});
+    if (!restore) await command(process.execPath,[script],{input});
+    else {
+      const output = await command(process.execPath,[script],{input,capture:true});
+      const [metrics, payload] = output.trimEnd().split('\n');
+      const stats = JSON.parse(metrics);
+      console.log(JSON.stringify(stats));
+      if (payload) {
+        await checkWorkspace();
+        const measure = await readFile(join(root,'supabase','benchmarks','restore.sql'),'utf8');
+        const result = await command('docker',['exec','-i','supabase_db_'+project,'psql','-X','-qAt','-U','postgres','-v','ON_ERROR_STOP=1'],
+          {input:measure.replace('-- PAYLOAD --',()=>payload),capture:true});
+        const samples = result.trim().split('\n').map(line => line.split('|').map(Number)).slice(1);
+        for (const [index,label] of ['Transaction including validation','Independent reconciliation'].entries()) {
+          const values = samples.map(sample=>sample[index]).sort((a,b)=>a-b);
+          if (values.length!==5 || !values.every(Number.isFinite)) throw Error('Missing restore timings');
+          console.log(label + ' ms median ' + values[2] + ' p95 ' + values[4]);
+        }
+      }
+    }
     first = n + 1;
   }
 }
@@ -500,7 +523,7 @@ try {
   }
   await timed('Disposable Supabase startup', prepare);
   const env = await status();
-  if (mode === 'benchmark-backup') await timed('Backup benchmark', benchmarkBackup);
+  if (mode === 'benchmark-backup' || mode === 'benchmark-restore') await timed(mode, benchmarkBackup);
   if (mode === 'benchmark-release') {
     await confirmationReady(env);
     await timed('Analytics release benchmark', () => benchmarkRelease(env));
@@ -513,6 +536,8 @@ try {
   if (mode === 'benchmark-backtesting') await timed('Backtesting performance baseline', benchmarkBacktesting);
   if (mode === 'benchmark-calendar') await timed('Trading Calendar performance baseline', benchmarkBacktesting);
   if (['all', 'integration', 'e2e', 'headed', 'races', 'navigation', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
+  if (['integration', 'all'].includes(mode)) await timed('Restore API history', () => seedDashboardLegacy(env, 'restore-api'));
+  if (['e2e', 'headed', 'all'].includes(mode)) await timed('Restore browser history', () => seedDashboardLegacy(env, 'restore-browser'));
   if (['integration', 'all'].includes(mode)) await timed('Backup API history', () => seedDashboardLegacy(env, 'backup-api'));
   if (['e2e', 'headed', 'all'].includes(mode)) await timed('Backup browser history', () => seedDashboardLegacy(env, 'backup-browser'));
   if (['integration', 'all'].includes(mode)) await timed('Research account history', () => seedDashboardLegacy(env, 'research-owner'));

@@ -22,6 +22,7 @@
     "test:session": "node scripts/test-stack.mjs session",
     "test:navigation": "node scripts/test-stack.mjs navigation",
     "test:races": "node scripts/test-stack.mjs races",
+    "benchmark:restore": "node scripts/test-stack.mjs benchmark-restore",
     "benchmark:backup": "node scripts/test-stack.mjs benchmark-backup",
     "benchmark:release": "node scripts/test-stack.mjs benchmark-release",
     "benchmark:core": "node scripts/test-stack.mjs benchmark",
