@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'benchmark-backup', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -273,8 +273,16 @@ async function database() {
       await readFile(join(root, 'supabase', 'migrations', '202612160002_trading_calendar.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'tests', 'calendar_upgrade.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'migrations', '202612170001_compact_analytics.sql'), 'utf8'),
-      await readFile(join(root, 'supabase', 'tests', 'compact_upgrade.sql'), 'utf8')].join('\n'),
+      await readFile(join(root, 'supabase', 'tests', 'compact_upgrade.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'migrations', '202612180001_json_backup.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'tests', 'backup_upgrade.sql'), 'utf8')].join('\n'),
   });
+  const verifier = await compileBackupTool();
+  const upgradeBackup = await command('docker', [...psql, '-qAt', '-d', 'tradelab_upgrade'], {
+    input: "set role authenticated; set request.jwt.claim.sub = '00000000-0000-4000-8000-000000000101'; select public.export_backup_v1();",
+    capture: true,
+  });
+  await command(process.execPath, [verifier, '--verify-upgrade'], { input: upgradeBackup });
   const python = process.platform === 'win32' ? 'python' : 'python3';
   await command(python, ['supabase/tests/strategy_concurrency.py', '--container', container]);
 }
@@ -368,7 +376,7 @@ async function benchmarkBacktesting() {
 
 async function seedDashboardLegacy(env, label = 'dashboard-legacy') {
   await checkWorkspace();
-  const prefix = { 'dashboard-legacy': '25', 'research-legacy': '35', 'research-owner': '45' }[label];
+  const prefix = { 'dashboard-legacy': '25', 'research-legacy': '35', 'research-owner': '45', 'backup-api': '55', 'backup-browser': '65' }[label];
   if (!prefix) throw Error('Unknown disposable legacy dataset');
   const legacy = await readFile(join(root, 'supabase', 'tests', 'dashboard_legacy_fixture.sql'), 'utf8');
   const password = 'Tl-' + createHash('sha256').update(token + ':' + label).digest('hex').slice(0, 28) + '!';
@@ -385,6 +393,30 @@ async function seedDashboardLegacy(env, label = 'dashboard-legacy') {
       .replaceAll('00000000-0000-4000-8000-00000000025', '00000000-0000-4000-8000-000000000' + prefix),
     capture: true,
   });
+}
+
+async function compileBackupTool() {
+  await checkWorkspace();
+  const output = join(workspace, 'backup');
+  await command(process.execPath, [join(root,'node_modules','typescript','bin','tsc'), '--module','commonjs',
+    '--esModuleInterop','--target','es2022','--types','node','--skipLibCheck','--strict','--outDir',output,'scripts/backup-benchmark.ts']);
+  await symlink(join(root,'node_modules'), join(output,'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+  return join(output,'scripts','backup-benchmark.js');
+}
+
+async function benchmarkBackup() {
+  const script = await compileBackupTool();
+  const sql = async (name, first, last, capture = false) => command('docker',
+    ['exec','-i','supabase_db_' + project,'psql','-X','-qAt','-U','postgres','-v','ON_ERROR_STOP=1','-v','first='+first,'-v','last='+last],
+    { input: await readFile(join(root,'supabase','benchmarks','backup_'+name+'.sql')), capture });
+  let first = 1;
+  for (const n of [100,1000,10000,20000]) {
+    await timed('Seed ' + n, () => sql('seed',first,n));
+    await sql('measure',first,n);
+    const input = await sql('payload',first,n,true);
+    await command(process.execPath,[script],{input});
+    first = n + 1;
+  }
 }
 
 async function benchmarkRelease(env) {
@@ -468,6 +500,7 @@ try {
   }
   await timed('Disposable Supabase startup', prepare);
   const env = await status();
+  if (mode === 'benchmark-backup') await timed('Backup benchmark', benchmarkBackup);
   if (mode === 'benchmark-release') {
     await confirmationReady(env);
     await timed('Analytics release benchmark', () => benchmarkRelease(env));
@@ -480,6 +513,8 @@ try {
   if (mode === 'benchmark-backtesting') await timed('Backtesting performance baseline', benchmarkBacktesting);
   if (mode === 'benchmark-calendar') await timed('Trading Calendar performance baseline', benchmarkBacktesting);
   if (['all', 'integration', 'e2e', 'headed', 'races', 'navigation', 'session'].includes(mode)) await timed('Local Auth confirmation readiness', () => confirmationReady(env));
+  if (['integration', 'all'].includes(mode)) await timed('Backup API history', () => seedDashboardLegacy(env, 'backup-api'));
+  if (['e2e', 'headed', 'all'].includes(mode)) await timed('Backup browser history', () => seedDashboardLegacy(env, 'backup-browser'));
   if (['integration', 'all'].includes(mode)) await timed('Research account history', () => seedDashboardLegacy(env, 'research-owner'));
   if (['integration', 'all', 'races'].includes(mode)) {
     const args = ['test', '--project=integration'];

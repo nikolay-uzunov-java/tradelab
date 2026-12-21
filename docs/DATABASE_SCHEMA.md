@@ -1,5 +1,9 @@
 # Database schema
 
+## JSON portability
+
+`202612180001_json_backup.sql` adds only `public.export_backup_v1(p_preview boolean default false) returns json`. This stable security-invoker function pins an empty search path and UTC, checks `auth.uid()`, applies existing RLS and permits execution only by authenticated clients. The preview returns counts. A full export uses a transaction-scoped advisory lock per owner and returns the counts, export timestamp and 15 ordered collections from the calling statement's snapshot. See [JSON backup](JSON_BACKUP.md) for the inventory, error codes, limits and compatibility contract. No tables, indexes, policies or historical rows change.
+
 ## Compact analytics reads
 
 `202612170001_compact_analytics.sql` adds four stable SECURITY INVOKER functions with an empty search path and explicit caller identity checks. EXECUTE is revoked from PUBLIC, anon, authenticated and service_role, then granted only to authenticated. Existing RLS, views, indexes, tables, financial writers, historical versions and earlier RPCs are unchanged.

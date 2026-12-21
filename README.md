@@ -1,5 +1,7 @@
 # TradeLab
 
+Phase 4.1 adds **Settings → Data and Backup**. Apply the local migration `202612180001_json_backup.sql` after compact analytics. Preview counts or download the complete, unencrypted JSON v1 file. Store it privately. Restore is deferred to Phase 4.2. See [JSON backup](docs/JSON_BACKUP.md) for the schema, limits, verification and isolated benchmark.
+
 Phase 3.7 uses compact, owner-scoped analytics reads across Overview, research, Backtesting and Calendar. The application requires `202612170001_compact_analytics.sql` after the Calendar migration. The previous RPCs remain available. See [analytics readiness](docs/ANALYTICS_READINESS.md) for the financial checks, local benchmarks and outstanding verification.
 
 Trading Journal & Strategy Optimization Platform.

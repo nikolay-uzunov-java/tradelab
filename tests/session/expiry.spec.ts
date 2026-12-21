@@ -34,6 +34,11 @@ test('expired access refreshes an active browser and rejects a revoked session',
       timeout: 55_000, intervals: [1000], message: 'Wait for the issued local Auth access tokens to expire',
     }).toBeGreaterThan(Math.max(activeExpiry, revokedExpiry));
 
+    const backup = await revokedContext.request.post('/dashboard/settings/backup', {
+      headers: { origin:new URL(revoked.url()).origin, 'x-tradelab-backup':'download' },
+    });
+    expect(backup.status()).toBe(401);
+    expect(backup.headers()['cache-control']).toContain('no-store');
     const [response] = await Promise.all([page.goto('/dashboard/accounts'), revoked.goto('/dashboard/accounts')]);
     await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible();
     expect(response?.headers()['cache-control']).toContain('no-store');
