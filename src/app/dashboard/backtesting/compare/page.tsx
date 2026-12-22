@@ -1,3 +1,4 @@
+import { CsvDownload } from '@/app/dashboard/csv-download';
 import Link from 'next/link';
 import { dashboardPeriod } from '@/lib/analytics/dashboard-query';
 import type { Period } from '@/lib/analytics/types';
@@ -70,6 +71,8 @@ export default async function CompareBacktests({ searchParams }: { searchParams:
       <p>Journal metrics use historical trade dates. Posted metrics use actual UTC posting dates. Current balances are latest values.</p>
       <p>Each account has independent journal and ledger snapshots. Opening capital and risk configuration affect absolute USD results. Sample sizes provide context for observed differences.</p>
     </div>
+    {reports.length >= 2 && <CsvDownload report="backtesting" params={selection.toString()}
+      description={'One row per selected workspace · ' + label} />}
     {reports.length ? <div className={styles.cards}>{reports.map(({ workspace, report }) =>
       <ComparisonCard key={workspace.id} workspace={workspace} result={report} period={label} />)}</div>
       : <p>Select at least two workspaces to see the comparison.</p>}

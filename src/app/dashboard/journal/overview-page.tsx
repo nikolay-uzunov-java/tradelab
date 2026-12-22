@@ -1,3 +1,4 @@
+import { CsvScope } from '@/app/dashboard/csv-scope';
 import Link from 'next/link';
 import { calendarHref } from '@/lib/analytics/calendar';
 import { accountTypes } from '@/lib/accounts';
@@ -25,6 +26,7 @@ export async function OverviewJournalPage({ params }: { params: JournalParams })
       : <>
         <p className="muted mb-4">{result.query.account?.name ?? result.query.values.types.map((type) => accountTypes[type]).join(' + ')}
           {' · '}{settlementOptions[result.query.values.settlement]}{' · '}{result.page.total} eligible trades</p>
+        <CsvScope report="journal" query={result.query} />
         <section className="panel"><TradeHistory report={result.page} /></section>
         <Pagination page={result.query.pageNumber} hasNext={result.page.hasNext}
           hrefPrefix={dashboardHref(result.query, { journal: true }) + '&page='} />

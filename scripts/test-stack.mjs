@@ -243,7 +243,7 @@ async function confirmationReady(env) {
 async function database() {
   await checkWorkspace();
   const container = 'supabase_db_' + project;
-  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql', 'analytics.sql', 'backtesting.sql', 'calendar.sql', 'restore.sql']) {
+  for (const script of ['strategies.sql', 'balance_ledger.sql', 'trade_templates.sql', 'core_invariants.sql', 'core_security.sql', 'analytics.sql', 'backtesting.sql', 'calendar.sql', 'restore.sql', 'csv_export.sql']) {
     await command('docker', ['exec', '-i', container, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
       input: await readFile(join(root, 'supabase', 'tests', script)),
     });
@@ -280,6 +280,8 @@ async function database() {
       await readFile(join(root, 'supabase', 'tests', 'backup_upgrade.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'migrations', '202612210001_json_restore.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'migrations', '202612220001_restore_posting_order.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'migrations', '202612220002_csv_export.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'tests', 'csv_export.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'tests', 'restore.sql'), 'utf8')].join('\n'),
   });
   const verifier = await compileBackupTool();

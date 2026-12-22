@@ -1,3 +1,4 @@
+import { CsvScope } from '@/app/dashboard/csv-scope';
 import Link from 'next/link';
 import { calendarHref } from '@/lib/analytics/calendar';
 import { accountTypes } from '@/lib/accounts';
@@ -88,6 +89,7 @@ function DashboardReports({ result }: { result: Extract<Awaited<ReturnType<typeo
     <Drawdowns journal={journal} account={ledger} />
     {journal && <>
       <DetailedStats report={journal} />
+      <CsvScope report="strategy" query={query} />
       <StrategyPerformance report={journal} query={query} archived={new Set(options.strategies.filter((strategy) => strategy.archived).map(({ id }) => id))} />
       <RecentTrades report={journal.recent} query={query} />
     </>}

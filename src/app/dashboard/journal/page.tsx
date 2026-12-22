@@ -1,3 +1,4 @@
+import { CsvDownload } from '@/app/dashboard/csv-download';
 import Link from 'next/link';
 import { readJournalQuery, type JournalParams } from '@/lib/journal-query';
 import { journalPath, tradePageSize, type TradeOptions, type TradeSummary } from '@/lib/trades';
@@ -45,6 +46,8 @@ export default async function TradingJournal({ searchParams }: { searchParams: P
       </div>
       {options.error && <p role="alert">Account and strategy filter options could not be loaded.</p>}
       <JournalFilters key={pagination} query={query} options={options.data as TradeOptions | null} />
+      {!invalid && !results.error && <CsvDownload report="journal" params={'mode=history&' + pagination}
+        description={(deleted ? 'Deleted only' : 'Active only') + ' · All pages · Applied filters · ' + (filters.account ? 'Selected account' : 'All account types including Backtesting')} />}
       {invalid ? <p role="alert">{invalid}</p> : results.error ?
         <p role="alert">Trades could not be loaded. Try again or verify the database setup.</p> :
         trades?.length ? (
