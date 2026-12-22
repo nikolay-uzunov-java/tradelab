@@ -69,6 +69,8 @@ const trading = new Set([
   'trade_move_out', 'trade_move_in', 'legacy_settlement',
 ]);
 
+export const isTradingMovement = (kind: string) => trading.has(kind);
+
 export function realizedAccount(snapshot: AccountSnapshot) {
   const opening = number(snapshot.opening?.balance_after ?? '0');
   let balance = opening, netTrading = number(0);
@@ -96,7 +98,7 @@ export function realizedAccount(snapshot: AccountSnapshot) {
     }
     balance = after;
     actual.push(dollars(id, at, balance));
-    const isTrading = trading.has(kind);
+    const isTrading = isTradingMovement(kind);
     if (isTrading) {
       tradingCount++;
       netTrading = netTrading.plus(amount);

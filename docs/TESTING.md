@@ -1,5 +1,15 @@
 # Testing TradeLab
 
+## Phase 4.3 CSV export
+
+The CSV acceptance test requires Python 3 on PATH (`python` on Windows or `python3` on Linux). Run `npm.cmd run test:e2e` with Docker running. Chromium downloads each of the five reports with both delimiters. Python's standard CSV reader checks the actual bytes, including quoted separators, Unicode, formula guards and embedded line breaks. After every download the test compares all 15 portable business collections to the pre-export snapshot. The four-position reference checks $309.50 net, $1,309.50 ending balance, 75% wins, 7.19 profit factor, $77.38 expectancy, $3.00 costs and $50.00 maximum posted trading drawdown.
+
+Run `npm.cmd run benchmark:csv` separately with Docker Desktop running. The Ubuntu push job on the CSV branch repeats these measurements. The browser test captures Settings at 1440, 768 and 375 pixels in `test-results/csv`. Only the three synthetic PNG files are uploaded for seven days on success. The session gate checks rejection of the CSV download after access expiration and revocation. The portability fixture also compares legacy journal entries, exact percentage risk and Backtesting results across CSV and JSON.
+
+Run `npm.cmd run test:races` to repeat the two-session CSV consistency check alongside the existing financial races. The CSV branch push also runs this gate. A concurrent trade correction can appear in the export in full or be absent in full. Partial changes across the journal, posted P&L and current balance fail the test.
+
+Run `npm.cmd run test:unit` for formatting and scope validation. With Docker Desktop running, `npm.cmd run test:all` exercises `csv_export.sql` on clean and upgraded fixtures, real Supabase ownership, ledger reconciliation, reports beyond a single journal page, and actual browser downloads at responsive widths. `npm.cmd run test:session` checks the existing session lifecycle. Use synthetic data only. Chromium deletes its downloaded files in a finally block. See [CSV reports](CSV_EXPORT.md) for sizing and spreadsheet import guidance.
+
 ## Phase 4.2 JSON restore
 
 Start Docker Desktop with Linux containers. Run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd run benchmark:restore` and `npm.cmd audit` sequentially. Use npm on Linux. The guarded runner reads the disposable database's private signing key in memory. Never supply a hosted key or user archive. The feature branch push workflow also runs races and the benchmark on an isolated Ubuntu runner.

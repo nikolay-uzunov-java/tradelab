@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 4.3 CSV export
+
+- Added a reproducible CSV benchmark, isolated Settings screenshots and cross-format financial and revoked-session checks. Normalized historical timestamps to UTC and restricted numeric cells to validated decimal data.
+
+- Added five read-only CSV reports from Settings and scoped report pages, including separate historical and posted dates.
+- Added `202612220002_csv_export.sql`, bounded consistent reads, formula guards and automated download and isolation checks. JSON remains the backup format.
+
 ## Phase 4.2 JSON restore
 
 - Enforce chronological trade revision postings within each account, including transfers back to the original account. Added a private receipt check in `202612220001_restore_posting_order.sql` and an HTTP replay test.

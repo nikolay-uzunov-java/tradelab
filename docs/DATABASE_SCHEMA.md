@@ -1,5 +1,9 @@
 # Database schema
 
+## CSV reporting
+
+`202612220002_csv_export.sql` adds only `public.csv_report_v1(text, uuid[], text[], jsonb)`. It is STABLE, SECURITY INVOKER, uses an empty search path and UTC, checks `auth.uid()` and restricts execution to authenticated users. Existing RLS and column grants remain in effect. The function uses current revision snapshots, owned ledger movements or the existing compact analytics readers. Journal positions and movements have separate result limits. No table, financial mutation or secret is added. See [report contracts](CSV_EXPORT.md).
+
 ## JSON portability
 
 `202612180001_json_backup.sql` adds only `public.export_backup_v1(p_preview boolean default false) returns json`. This stable security-invoker function pins an empty search path and UTC, checks `auth.uid()`, applies existing RLS and permits execution only by authenticated clients. The preview returns counts. A full export uses a transaction-scoped advisory lock per owner and returns the counts, export timestamp and 15 ordered collections from the calling statement's snapshot. See [JSON backup](JSON_BACKUP.md) for the inventory, error codes, limits and compatibility contract. No tables, indexes, policies or historical rows change.

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { serializeBackup, validatedBody, verifyBackup } from '../../src/lib/backup/archive';
+import { exportQuery } from '../../src/lib/csv/query';
+import { renderReport } from '../../src/lib/csv/reports';
 import { backupFixture } from '../support/backup';
 import { localClient, provision, publishStrategy } from '../support/local';
 import { readWorkspace } from '../support/backtesting';
@@ -28,6 +30,28 @@ test('full backup preserves private financial history and complete revisions thr
   const legacy = data.trades.find(t => t.instrument === 'Legacy position');
   expect(legacy?.net_pnl).toBe('150.00');
   expect(data.trade_settlements.some(s => s.trade_id === legacy?.id)).toBe(false);
+  // Compare reports with the independent backup and pre-ledger fixture before concurrent edits.
+  const options = (await client.rpc('analytics_options')).data;
+  async function csvReport(scope:string) {
+    const query = exportQuery(new URLSearchParams(scope),options);
+    const result = await client.rpc('csv_report_v1',query.args);
+    expect(result.error).toBeNull();
+    return renderReport(query,result.data);
+  }
+  const active = await csvReport('report=journal&mode=history');
+  expect(active.includes(ids[1])).toBe(false);
+  expect(active.includes(reference)).toBe(true);
+  expect(active).toContain('"percentage",54.6250000000000000,');
+  expect(active).toContain(',2.00,1.00,51.63,');
+  expect(active).toContain('"legacy_unsettled"');
+  expect(active).toContain('"Legacy position"');
+  const unposted = await csvReport('report=journal&account='+legacy!.account_id+'&settlement=legacy_unsettled');
+  expect(unposted).toContain(legacy!.id);
+  expect(await csvReport('report=ledger&account='+legacy!.account_id)).not.toContain(legacy!.id);
+  const comparison = await csvReport('report=backtesting&account='+id+'&account='+standalone);
+  expect(comparison).toContain(',1000.00,1144.13,144.13,');
+  expect(comparison).toContain('"Separate <study> ""USD"""');
+  expect(comparison.split('\r\n').slice(1,-1)).toHaveLength(2);
   const current = (await readWorkspace(client,id)).current_balance;
   expect(current).toBe('1144.13');
   expect(data.trading_accounts.find(a => a.id === id)?.current_balance).toBe(current);

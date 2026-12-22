@@ -1,3 +1,4 @@
+import { CsvDownload } from '@/app/dashboard/csv-download';
 import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -56,6 +57,8 @@ export default async function BacktestingWorkspacePage({ params, searchParams }:
           <Link key={key} href={workspaceHref(id, key, day)} prefetch={false} aria-current={key === view ? 'page' : undefined}>{title}</Link>)}
       </nav>
       <WorkspaceLinks workspace={workspace} day={view === 'quick' || view === 'days' ? day : undefined} calendarDay={day} />
+      {view === 'overview' && <CsvDownload report="backtesting" params={'account=' + id}
+        description="This Backtesting workspace · All time · Journal and posted results" />}
       {view === 'overview' && <WorkspaceStats workspace={workspace} result={await workspaceReport(client, id)} />}
       {view === 'quick' && <QuickEntry client={client} workspace={workspace} day={day} saved={search.saved} />}
       {view === 'days' && <DailyOverview client={client} id={id} day={day} page={search.page} />}

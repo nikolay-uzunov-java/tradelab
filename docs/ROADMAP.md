@@ -20,7 +20,9 @@
 4. **Portability and localization**
    - **Phase 4.1** provides read-only [JSON backup](JSON_BACKUP.md), integrity validation and a counts preview.
    - **Phase 4.2** adds [transactional JSON restore](JSON_RESTORE.md) for empty destinations with a read-only preview, explicit confirmation and financial reconciliation.
-   - CSV export, TradeLab v1.6 import and English/Bulgarian localization remain future work.
+   - **Phase 4.3** adds [CSV export](CSV_EXPORT.md) for Journal, Ledger, Strategy, Backtesting and Calendar reports.
+   - **Pre-release hardening required**. Resolve the JSON Backup limit of 128 MiB / 350,000 records versus the JSON Restore limit of 48 MiB / 180,000 records. Verify full round trips at the supported boundary before promising recovery for every export. CSV cannot restore a workspace.
+   - TradeLab v1.6 import and English/Bulgarian localization remain future work.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.
 
 The owner has deferred public hosting until the core product is developed and tested locally. Brevo support ticket #5722478 remains an outstanding production email-security requirement.

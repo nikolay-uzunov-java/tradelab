@@ -1,3 +1,5 @@
+import { CsvScope } from '@/app/dashboard/csv-scope';
+import { CsvDownload } from '@/app/dashboard/csv-download';
 import Link from 'next/link';
 import { accountTypes } from '@/lib/accounts';
 import { calendarHref, calendarPath } from '@/lib/analytics/calendar';
@@ -50,6 +52,10 @@ export default async function TradingCalendar({ searchParams }: { searchParams: 
         </header>
         {result.state === 'single' && <p className="panel">Choose one account for ledger activity or <Link href={calendarHref(query, month)}>open the journal calendar</Link>.</p>}
         {result.state === 'failed' && <p className="panel" role="alert">{analyticsError(result.reason)} Try narrowing the trade filters.</p>}
+        {result.state === 'journal' && <CsvScope report="calendar" query={query} />}
+        {result.state === 'activity' && query.account && <CsvDownload report="ledger"
+          params={new URLSearchParams({account:query.account.id,from:period.from,to:period.to}).toString()}
+          description="Full account activity for this UTC posting month · Journal filters excluded" />}
         {result.state === 'activity' && <Activity result={result} />}
         {result.state === 'journal' && <Journal result={result} scope={scope} />}
       </>}

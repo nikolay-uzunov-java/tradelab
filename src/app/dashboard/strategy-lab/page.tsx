@@ -1,3 +1,4 @@
+import { CsvScope } from '@/app/dashboard/csv-scope';
 import { SampleGuide } from '../overview/sample';
 import Link from 'next/link';
 import { accountTypes } from '@/lib/accounts';
@@ -53,6 +54,7 @@ function ResearchResults({ result: { scope, lab: query, report, options, picker 
       <span>{scope.filters.strategy_version ? 'Version ' + scope.filters.strategy_version : 'All versions'}</span>
       <span>{label}</span><span>{scope.period.date_from ? scope.period.date_from + ' to ' + scope.period.date_to + ' UTC' : 'All time · UTC'}</span>
       <span>{settlementOptions[scope.values.settlement]}</span><span>{report.eligible} eligible positions</span></p>
+    <CsvScope report="strategy" query={scope} />
     {!scope.account && <p className="muted">Contributing account types {report.accountTypes.map((type) => accountTypes[type]).join(', ') || 'None'}</p>}
     <Link href={advancedPath + dashboardHref(scope).slice('/dashboard'.length)}>Analyze trading conditions</Link>
     <nav aria-label="Strategy Lab views" className={styles.tabs}>
