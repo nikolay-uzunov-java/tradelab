@@ -37,7 +37,7 @@ export function exportQuery(params: URLSearchParams, options: DashboardOptions) 
     args.p_filters={...filters,sort,order};
   } else if (kind==='backtesting' || kind==='ledger') {
     const ids = comparisonIds(values);
-    if (!ids.length || (kind==='ledger' && ids.length!==1)) throw Error();
+    if (!ids.length || ids.length!==params.getAll('account').length || (kind==='ledger' && ids.length!==1)) throw Error();
     const {filters} = readJournalQuery({from:values.from,to:values.to});
     args.p_accounts=ids;
     args.p_filters={date_from:filters.from,date_to:filters.to};

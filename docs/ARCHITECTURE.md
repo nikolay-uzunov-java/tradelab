@@ -1,5 +1,9 @@
 # Architecture
 
+## CSV downloads
+
+`POST /api/csv` validates the request origin, verified Auth user and report-specific allowlist. Settings and module actions share one download control. The server validates applied filters with the existing Journal and Overview readers. One `csv_report_v1` statement reads each report. Strategy, Calendar and Backtesting reuse the compact snapshots and Analytics Engine. A common serializer handles exact numbers, quoted text, spreadsheet safety and size limits. See [CSV reports](CSV_EXPORT.md).
+
 ## User data export
 
 The Settings panel requests counts separately on demand. A same-origin POST verifies the Auth user, calls one read-only invoker RPC with that user's session and validates the returned snapshot in Node. PostgreSQL holds the consistent read snapshot while collecting all sections. Preview counts are never reused for file generation. The server verifies relationships, replays settlement checks against immutable movements and hashes a canonical UTF-8 envelope before responding. No financial record is written. Only the download request transfers business records to the browser. See the [backup contract](JSON_BACKUP.md).

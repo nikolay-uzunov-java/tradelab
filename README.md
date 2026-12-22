@@ -1,5 +1,7 @@
 # TradeLab
 
+Phase 4.3 adds [CSV reports](docs/CSV_EXPORT.md) under **Settings → Data and Backup** and on the corresponding report pages. Apply `202612220002_csv_export.sql` locally after the restore migrations. Use CSV for analysis and JSON for backup and restore.
+
 Phase 4.1 adds **Settings → Data and Backup**. Apply the local migration `202612180001_json_backup.sql` after compact analytics. Preview counts or download the complete, unencrypted JSON v1 file. Store it privately. See [JSON backup](docs/JSON_BACKUP.md) for the schema, limits, verification and isolated benchmark.
 
 Phase 4.2 adds **Restore from Backup** for an empty signed-in workspace only. Local setup requires `202612210001_json_restore.sql`, then `202612220001_restore_posting_order.sql` and the matching server-only `TRADELAB_RESTORE_SECRET`. Follow [JSON restore](docs/JSON_RESTORE.md) before use. Validate the original v1 file, review all counts and balances, then explicitly confirm. Restore supports up to 48 MiB and 180,000 records. Larger exports cannot currently be restored here. No merge or destructive replacement is available.

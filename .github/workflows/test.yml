@@ -30,6 +30,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:all
       - run: npm run test:session
+      - name: Repeat financial and export snapshot races
+        if: github.event_name == 'push' && github.ref == 'refs/heads/phase-4/csv-export'
+        run: npm run test:races
       - run: npm audit
       - name: Upload isolated restore preview screenshots
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/phase-4/json-restore'

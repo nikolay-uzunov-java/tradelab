@@ -13,7 +13,7 @@ type Props = {
 
 export function CsvPanel({ accounts, strategies }: Props) {
   const [report,setReport] = useState<Report>('journal');
-  return <details className="panel min-w-0 xl:col-span-2">
+  return <details className="min-w-0 border-t border-slate-700 pt-4">
     <summary className="cursor-pointer font-semibold">CSV export</summary>
     <p className="muted my-3">Download unencrypted financial reports for analysis. Keep them private. Use JSON for backup and restore.
       Import high-precision columns as text to avoid spreadsheet rounding.</p>
@@ -35,14 +35,18 @@ function Selection({report,accounts,strategies}: Props & {report:Report}) {
   if (!choices.length) return <p className="mt-4">Create a matching account to export this report.</p>;
   const selected = strategies.find(s=>s.id===strategy);
   return <>
-    <form id="csv-options" onSubmit={e=>e.preventDefault()} className="my-4 grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
-      <label className="min-w-0">Report account
+    <form id="csv-options" onSubmit={e=>e.preventDefault()} className="my-4 grid min-w-0 gap-4 sm:grid-cols-2">
+      {report==='backtesting' ? <fieldset className="max-h-52 space-y-2 overflow-auto">
+        <legend>Choose 1–4 Backtesting workspaces</legend>
+        {choices.map(a=><label key={a.id} className="flex items-center gap-2 wrap-anywhere">
+          <input type="checkbox" className="!w-auto" name="account" value={a.id}/>{a.name}</label>)}
+      </fieldset> : <label className="min-w-0">Report account
         <select name="account" required value={account} onChange={event=>setAccount(event.target.value)}>
           <option value="">Select an account</option>
           {analytical && <option value="types">Choose account types</option>}
           {choices.map(a=><option key={a.id} value={a.id}>{a.name} · {accountTypes[a.account_type]}</option>)}
         </select>
-      </label>
+      </label>}
       {account==='types' && <fieldset className="space-y-1">
         <legend>Include these types together</legend>
         {Object.entries(accountTypes).map(([key,label])=><label key={key} className="flex items-center gap-2">
@@ -76,7 +80,7 @@ function Selection({report,accounts,strategies}: Props & {report:Report}) {
     <CsvDownload report={report} formId="csv-options" description={{
       journal:'Active trades by historical date. Use Deleted trades in the journal for a separate report.',
       strategy:'One row per observed historical strategy version. Small samples need caution.',
-      backtesting:'Historical trades and UTC postings. Balances are current. Use Compare for multiple workspaces.',
+      backtesting:'One row per workspace. Historical trades and UTC postings use separate dates. Balances are current.',
       calendar:'All dates in the range, including days without positions. Up to 3,660 days.',
       ledger:'Actual account movements by UTC posting date in ledger sequence.',
     }[report]}/>

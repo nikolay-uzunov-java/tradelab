@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import type { Report } from '@/lib/csv/query';
 
 const errors: Record<number,string> = {
-  400: 'Check the account, filters and date range. Calendar reports require both dates.',
+  400: 'Check the account or account types, strategy version and dates. Choose up to four Backtesting workspaces.',
   401: 'Sign in again to export this report.',
   403: 'This selection is unavailable. Refresh and check your account.',
   413: 'Report too large. Choose a shorter period or a narrower scope.',
@@ -65,7 +65,7 @@ export function CsvDownload({ report, params, description, formId }: {
       </select>
       <p className="muted min-w-0 flex-auto wrap-anywhere">{description}</p>
     </div>
-    <p role="status" className="muted empty:hidden">{message}</p>
+    {message && <p role="status" className="muted">{message}</p>}
     {error && <p role="alert">{error}</p>}
   </div>;
 }

@@ -1,5 +1,11 @@
 # Testing TradeLab
 
+## Phase 4.3 CSV export
+
+Run `npm.cmd run test:races` to repeat the two-session CSV consistency check alongside the existing financial races. The CSV branch push also runs this gate. A concurrent trade correction can appear in the export in full or be absent in full. Partial changes across the journal, posted P&L and current balance fail the test.
+
+Run `npm.cmd run test:unit` for formatting and scope validation. With Docker Desktop running, `npm.cmd run test:all` exercises `csv_export.sql` on clean and upgraded fixtures, real Supabase ownership, ledger reconciliation, reports beyond a single journal page, and actual browser downloads at responsive widths. `npm.cmd run test:session` checks the existing session lifecycle. Use synthetic data only. Chromium deletes its downloaded files in a finally block. See [CSV reports](CSV_EXPORT.md) for sizing and spreadsheet import guidance.
+
 ## Phase 4.2 JSON restore
 
 Start Docker Desktop with Linux containers. Run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd run benchmark:restore` and `npm.cmd audit` sequentially. Use npm on Linux. The guarded runner reads the disposable database's private signing key in memory. Never supply a hosted key or user archive. The feature branch push workflow also runs races and the benchmark on an isolated Ubuntu runner.

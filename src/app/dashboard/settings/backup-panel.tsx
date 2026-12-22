@@ -18,7 +18,7 @@ const errors: Record<number, string> = {
   504: 'The export timed out. Try again later or contact support if it persists.',
 };
 
-export function BackupPanel() {
+export function BackupPanel({children}: {children: React.ReactNode}) {
   const lock = useRef(false);
   const [counts, setCounts] = useState<Manifest>();
   const [pending, setPending] = useState<'preview' | 'download'>();
@@ -89,5 +89,6 @@ export function BackupPanel() {
         <dt className="muted">{labels[k]}</dt><dd className="tabular-nums">{counts[k]}</dd>
       </div>)}
     </dl>}
+    {children}
   </section>;
 }

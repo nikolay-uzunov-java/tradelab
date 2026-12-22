@@ -73,7 +73,8 @@ export default async function AccountHistory({ params, searchParams }: {
             <div className="strategy-toolbar"><button>Apply filters</button><Link href={href}>Reset filters</Link></div>
           </form>
           {!invalid && !history.error && <CsvDownload report="ledger" params={'account=' + id + '&basis=effective&' + filters}
-            description="All matching ledger movements · Effective date or UTC posting date · Sequence order" />}
+            description={['Ledger in sequence order', type || 'All movements', (from || 'Beginning') + ' – ' + (to || 'Latest'),
+              'Effective date or UTC posting date'].join(' · ')} />}
           {invalid ? <p role="alert">Check the movement type and date range.</p> : history.error ?
             <p role="alert">Ledger history could not be loaded.</p> : movements.length ? (
               <ol className="strategy-list">

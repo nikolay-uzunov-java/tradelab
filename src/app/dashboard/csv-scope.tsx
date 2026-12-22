@@ -7,6 +7,9 @@ export function CsvScope({query,report}: {query:DashboardQuery;report:'journal'|
   const scope = query.account?.name ?? query.values.types.join(' + ');
   const dates = query.values.from ? query.values.from + ' – ' + query.values.to + ' UTC' : 'All time';
   const label = {journal:'All matching positions',strategy:'All matching historical versions, before subgroup filters',calendar:'Every day of this month'};
+  const {instrument,session,htf,ltf,direction,settlement,version} = query.values;
+  const filters = [instrument,session,direction,htf && 'HTF '+htf,ltf && 'LTF '+ltf,version && 'Version '+version,
+    settlement==='legacy_unsettled' ? 'Legacy unsettled' : settlement==='settled' ? 'Settled only' : 'All active'];
   return <CsvDownload key={params.toString()} report={report} params={params.toString()}
-    description={[label[report],scope,dates,'Applied journal filters'].join(' · ')} />;
+    description={[label[report],scope,dates,...filters].filter(Boolean).join(' · ')} />;
 }

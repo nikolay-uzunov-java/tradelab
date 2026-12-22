@@ -68,6 +68,10 @@ Settings provides a counts preview and a complete [JSON v1 backup](JSON_BACKUP.m
 
 [Restore from Backup](JSON_RESTORE.md) supports full v1 restoration into the current authenticated user's empty workspace. Validation shows the archive metadata, eligibility, record counts and account balances before explicit confirmation. Preserve the complete financial history under fresh IDs. Empty files have no effect. Reject merging, partial import, replacement, repeated insertion and automatic settlement of old positions.
 
+## CSV reports
+
+Export complete filtered journal positions, account ledger activity, strategy versions, Backtesting workspace results and daily calendar statistics. Preserve exact amounts and historical definitions. Keep deleted trades in their own explicit report. CSV is for analysis. Use JSON for recovery. See [CSV export](CSV_EXPORT.md).
+
 ## Additional modules and future features
 
-Add CSV export and future import from the TradeLab v1.6 HTML prototype. Future image features include Trade Capture from TradingView and exchange screenshots, automatic form completion, multiple HTF and LTF screenshots, and AI rule recognition. Later services include AI Trade Review, AI Trading Coach, AI Strategy Optimizer, automatic exchange and broker imports, Stripe subscriptions, Free/Pro/Elite plans and an administration dashboard.
+Import from the TradeLab v1.6 HTML prototype remains future work. Future image features include Trade Capture from TradingView and exchange screenshots, automatic form completion, multiple HTF and LTF screenshots, and AI rule recognition. Later services include AI Trade Review, AI Trading Coach, AI Strategy Optimizer, automatic exchange and broker imports, Stripe subscriptions, Free/Pro/Elite plans and an administration dashboard.

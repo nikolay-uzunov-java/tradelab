@@ -100,7 +100,9 @@ function* days({scope,journal}:Research, from:string, to:string) {
     const date = new Date(time).toISOString().slice(0,10);
     const trades = dates.get(date) ?? [];
     yield [scope,date,trades.length?'trading':'no_trades',...metrics(trades)];
+    dates.delete(date);
   }
+  if (dates.size) throw Error('Unexpected date outside calendar scope');
 }
 
 const projectHeader = columns(`account_id account project_id project lifecycle default_strategy_id default_strategy default_version
