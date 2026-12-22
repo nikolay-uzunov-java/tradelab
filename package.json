@@ -23,6 +23,7 @@
     "test:navigation": "node scripts/test-stack.mjs navigation",
     "test:races": "node scripts/test-stack.mjs races",
     "benchmark:restore": "node scripts/test-stack.mjs benchmark-restore",
+    "benchmark:legacy": "node scripts/test-stack.mjs benchmark-legacy",
     "benchmark:backup": "node scripts/test-stack.mjs benchmark-backup",
     "benchmark:csv": "node scripts/test-stack.mjs benchmark-csv",
     "benchmark:release": "node scripts/test-stack.mjs benchmark-release",

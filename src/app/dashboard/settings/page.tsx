@@ -1,6 +1,7 @@
 import { PasswordForm } from '@/app/(auth)/password-form';
 import { BackupPanel } from './backup-panel';
 import { RestorePanel } from './restore-panel';
+import { LegacyPanel } from './legacy-panel';
 
 import { readDashboardContext } from '@/lib/analytics/dashboard-server';
 import { CsvPanel } from './csv-panel';
@@ -22,6 +23,7 @@ export default async function Settings() {
           }))} strategies={csv.options.strategies}/> : <p role="alert">CSV options unavailable. Refresh to retry.</p>}
         </BackupPanel>
         <RestorePanel />
+        <LegacyPanel />
       </div>
     </>
   );

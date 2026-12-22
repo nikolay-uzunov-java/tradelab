@@ -46,6 +46,11 @@ test('expired access refreshes an active browser and rejects a revoked session',
       });
       expect(restore.status()).toBe(401);
       expect(restore.headers()['cache-control']).toContain('no-store');
+      const legacy = await revokedContext.request.post('/api/legacy-import', {
+        headers:{origin:new URL(revoked.url()).origin,'x-tradelab-legacy':action,'content-type':'application/json'},data:'{}',
+      });
+      expect(legacy.status()).toBe(401);
+      expect(legacy.headers()['cache-control']).toContain('no-store');
     }
     const backup = await revokedContext.request.post('/dashboard/settings/backup', {
       headers: { origin:new URL(revoked.url()).origin, 'x-tradelab-backup':'download' },
