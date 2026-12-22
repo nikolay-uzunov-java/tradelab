@@ -67,6 +67,14 @@ describe('untrusted v1 file boundary',()=>{
     expect(mapped.trading_accounts[0].id).not.toBe(remap(original).trading_accounts[0].id);
   });
 
+  it('checks the database effective-date boundary before authorizing a restore',()=>{
+    const current = body(fixture());
+    current.data.account_ledger[0].effective_date = '0999-12-31';
+    expect(()=>inspectDocument(parseDocument(serializeBackup(current)))).toThrow();
+    current.data.account_ledger[0].effective_date = '1000-01-01';
+    expect(inspectDocument(parseDocument(serializeBackup(current))).manifest.account_ledger).toBe(1);
+  });
+
   it('distinguishes unsupported schemas and checksum corruption',()=>{
     const text = serializeBackup(body(fixture()));
     expect(()=>inspectDocument(parseDocument(text.replace('202612180001','202612180002')))).toThrow(UnsupportedFormat);

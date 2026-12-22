@@ -279,6 +279,7 @@ async function database() {
       await readFile(join(root, 'supabase', 'migrations', '202612180001_json_backup.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'tests', 'backup_upgrade.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'migrations', '202612210001_json_restore.sql'), 'utf8'),
+      await readFile(join(root, 'supabase', 'migrations', '202612220001_restore_posting_order.sql'), 'utf8'),
       await readFile(join(root, 'supabase', 'tests', 'restore.sql'), 'utf8')].join('\n'),
   });
   const verifier = await compileBackupTool();

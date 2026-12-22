@@ -92,6 +92,17 @@ export function inspectDocument(input: unknown) {
 }
 
 function validateHistory(data: BackupData) {
+  // Matching the posting multiset and running balances alone cannot detect
+  // two equal-value postings exchanged across revisions of the same trade.
+  const lastRevision = new Map<string,number>();
+  for (const movement of data.account_ledger) {
+    check(movement.effective_date === null || movement.effective_date >= '1000-01-01');
+    if (movement.trade_id === null) continue;
+    const key = movement.account_id + ':' + movement.trade_id;
+    const revision = movement.trade_revision;
+    check(revision !== null && revision > (lastRevision.get(key) ?? 0));
+    lastRevision.set(key, revision);
+  }
   function required(record:Record<string,unknown>, names:string[]) {
     for (const name of names) check(typeof record[name] === 'string' && record[name].trim());
   }
@@ -129,7 +140,7 @@ function validateHistory(data: BackupData) {
     }
     check((s.duration_days as number) <= 999999 && (s.trade_date as string) >= '1000-01-01');
     for (const name of ['entry_at','exit_at']) {
-      if (s[name] !== null) check(/:00(?:Z|\+00:00)$/.test(String(s[name])));
+      if (s[name] !== null) check(String(s[name]) >= '1000-01-01' && /:00(?:Z|\+00:00)$/.test(String(s[name])));
     }
     if (s.entry_at && s.exit_at) {
       const minutes = (s.duration_days as number)*1440 + (s.duration_hours as number)*60 + (s.duration_minutes as number);

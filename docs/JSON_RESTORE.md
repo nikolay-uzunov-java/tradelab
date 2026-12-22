@@ -12,7 +12,7 @@ A matching SHA-256 digest checks file integrity. Anyone able to change a file ca
 
 ## Installation and trust boundary
 
-Apply `202612210001_json_restore.sql` after the v1 backup migration in an approved environment. PostgreSQL needs pgcrypto in the extensions schema. The migration generates a separate 32-byte key. An authorized administrator can read it once for configuration using a secure database session.
+Apply `202612210001_json_restore.sql` followed by `202612220001_restore_posting_order.sql` after the v1 backup migration in an approved environment. PostgreSQL needs pgcrypto in the extensions schema. The first migration generates a separate 32-byte key. An authorized administrator can retrieve it for configuration using a secure database session.
 
 ```sql
 select encode(secret, 'hex') from restore_private.signing_key where singleton;
@@ -29,6 +29,8 @@ Only the server produces a second, domain-separated HMAC-SHA256 over the destina
 The server limits upload bytes before materializing JSON, requires strict UTF-8 and scans structure before JSON.parse. It rejects duplicate decoded keys, prototype-related names, invalid Unicode, escaped NULs, unsafe numeric literals and trailing data. The closed schema requires TradeLab, format 1, source schema 202612180001, USD, a UTC export timestamp, manifest, ordered data and the canonical SHA-256 integrity record. Unknown fields, including owner or privilege claims, fail. Uploaded text is rendered as text.
 
 The shared validator checks ordered unique keys, manifest counts, valid enums, dates, numeric scales, historical references and the checksum. Decimal.js validates each revision's risk, partial allocations, planned and realized multiples, costs, half-up USD amounts, net R and return. The original decimal strings are retained. The validator checks revision transitions and reconstructs expected nonzero postings, including account transfers, corrections, reversals and legacy activation. Each ledger begins at zero with its opening entry, has consecutive sequences, reconciles each signed movement and ends at the recorded balance. Missing pre-ledger or pre-fixed-risk snapshot fields stay absent. An explicit legacy settlement can follow its immutable activation revision.
+
+For each account and trade, posted revisions must strictly increase in ledger sequence order. A transfer posts the same revision once on each of two accounts. Revisions without a financial change can leave gaps. Both preview and the database check this ordering because equal credits can be exchanged without changing running balances. Effective dates are descriptive and must be in the database's supported range, years 1000 through 9999.
 
 ## Identity and transaction
 
@@ -70,7 +72,7 @@ The API suite exports one synthetic owner, restores into two different users and
 
 After separate approval for hosted setup, use **only disposable test users**.
 
-1. Configure the migration and private key. Create an empty destination and a separate source with a few synthetic trades and a correction.
+1. Configure both migrations and the private key. Create an empty destination and a separate source with a few synthetic trades and a correction.
 2. Export privately, preview in the empty destination and verify counts, account names and balances. Cancel once and verify it is still empty.
 3. Confirm once. Compare the journal, revisions, ledger, template, project and calendar to the source. Download again and verify the new archive independently.
 4. Check a repeat attempt is refused, then add a small ordinary test movement and verify sequence continuity. Verify the source is unchanged. Securely remove local test files.

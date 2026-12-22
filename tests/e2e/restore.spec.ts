@@ -35,7 +35,9 @@ async function inspectScreens(page: Page, data: ReturnType<typeof verifyBackup>[
   await expect(page.getByRole('row')).toHaveCount(4);
   const moved = data.trades.find(t => t.revision === 3)!;
   await page.goto('/dashboard/journal/'+moved.id);
-  await page.getByRole('link',{name:'Revision 1',exact:true}).click();
+  const initial = page.getByRole('link',{name:'Revision 1',exact:true});
+  await initial.click();
+  await expect(initial).toHaveAttribute('aria-current','page');
   await expect(page.getByText('+$20.00',{exact:true}).first()).toBeVisible();
   await page.goto('/dashboard/accounts');
   await expect(page.getByText('$1,144.13',{exact:true}).first()).toBeVisible();
@@ -85,6 +87,13 @@ test('complete browser round trip preserves all collections and financial screen
   await restore.click();
   await expect(panel.getByRole('status')).toContainText('Restore complete. Verified '+Object.values(original.manifest).reduce((a,b)=>a+b,0)+' records');
   await expect(restore).toHaveCount(0);
+  // Replay the original confirmed HTTP request after the first commit. This
+  // generates a new remapping, but must return the original durable receipt.
+  const replay = await page.request.post('/api/restore',{
+    headers:{...headers,'x-restore-consent':'restore-all'},data:buffer,
+  });
+  expect(replay.status()).toBe(200);
+  expect(await replay.json()).toMatchObject({reconciled:true,manifest:original.manifest});
   await page.setViewportSize({width:1440,height:900});
   const destination = verifyBackup((await downloadFile(page)).toString('utf8'));
   compareArchives(original.data,destination.data);

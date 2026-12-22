@@ -8,6 +8,8 @@ The SQL package runs after clean installation and populated upgrade. Test malfor
 
 The populated-upgrade check in `supabase/tests/restore_upgrade.sql` sends the v1 export of a migrated pre-ledger trade through the real upload validator and ID mapping. It reconstructs a second owner within a rolled-back SQL test and compares all 15 re-exported collections with the remapped source, including the $250.75 migration adjustment and $1,550.75 closing balance.
 
+The API fixture swaps the two equal $20 credits on the original account of a transferred trade. It checks rejection by the file validator and, independently, rollback of the server-signed invalid payload before receipt completion. Chromium repeats the original confirmed HTTP request after success and checks the receipt and full re-export for duplicates.
+
 ## Phase 4.1 JSON export
 
 With Docker running, run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd audit` and `npm.cmd run benchmark:backup` sequentially. On Linux use npm. The benchmark is separate from CI. Only the guarded runner may seed synthetic data.

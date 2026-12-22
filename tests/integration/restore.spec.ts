@@ -51,6 +51,21 @@ test('two empty destinations restore all fifteen collections and continue journa
   damaged.account_ledger.at(-1).balance_after = '0.01';
   expect((await dest.client.rpc(rpc,databaseRequest(dest.id,req,original.digest,JSON.stringify(damaged)))).error?.code).toBe('TL017');
   expect((await backup(dest.client)).rows).toBe(0);
+  // The trade leaves the account and returns at the same P&L. Swapping the
+  // two credits keeps every amount, running balance and posting tuple valid.
+  const reordered = structuredClone(snapshot);
+  const credits = reordered.data.account_ledger.filter(m => m.trade_id===source.ids[3] &&
+    m.account_id===source.inputs[3].account_id && m.amount==='20.00');
+  expect(credits.map(m=>m.trade_revision)).toEqual([1,3]);
+  const [first,last] = credits;
+  [first.movement_type,last.movement_type] = [last.movement_type,first.movement_type];
+  [first.trade_revision,last.trade_revision] = [last.trade_revision,first.trade_revision];
+  const invalidFile = serializeBackup(reordered);
+  expect(() => inspectDocument(parseDocument(invalidFile))).toThrow();
+  const invalidRequest = databaseRequest(dest.id,req,JSON.parse(invalidFile).integrity.digest,
+    JSON.stringify(remap(reordered.data)));
+  expect((await dest.client.rpc(rpc,invalidRequest)).error?.code).toBe('TL017');
+  expect((await backup(dest.client)).rows).toBe(0);
   const result = await dest.client.rpc(rpc,args);
   expect(result.error).toBeNull();
   expect(result.data).toEqual({reconciled:true,manifest:original.manifest,records:original.rows});
