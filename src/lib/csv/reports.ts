@@ -31,6 +31,15 @@ const journalHeader = [...columns(`trade_id revision state account_id account ac
   balance_before_usd planned_rr`),...targetHeaders,...columns(`gross_r net_r gross_pnl_usd fees_usd commissions_usd net_pnl_usd
   return_pct balance_after_usd duration_minutes entry_at_utc exit_at_utc settlement outcome_label selected_rules_json notes`)];
 
+// An older revision may have been serialized in a non-UTC database session.
+// Offset conversion changes the date/time only. Keep the original fractional precision.
+export function utcTimestamp(value: string | null) {
+  if (value == null) return null;
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d{1,6})?(Z|[+-]\d\d:\d\d)$/.exec(value);
+  if (!match) throw Error('Invalid timestamp');
+  return new Date(match[1]+match[3]).toISOString().slice(0,19)+(match[2]??'')+'Z';
+}
+
 function* positions(rows:TradeRow[]) {
   for (const {position:t,account,account_type,project,settled} of rows) {
     const fixed = t.fixed_risk_amount != null;
@@ -43,7 +52,7 @@ function* positions(rows:TradeRow[]) {
       t.lower_timeframe,n(t.entry_price),n(t.stop_price),fixed?'fixed':'percentage',n(t.risk_amount),
       fixed?null:n(t.risk_pct),n(t.balance_before),n(t.planned_rr),...targets,n(t.gross_r),n(t.net_r),n(t.gross_pnl),
       n(t.fees),n(t.commissions),n(t.net_pnl),n(t.return_pct),n(t.balance_after),
-      (t.duration_days*24+t.duration_hours)*60+t.duration_minutes,t.entry_at,t.exit_at,
+      (t.duration_days*24+t.duration_hours)*60+t.duration_minutes,utcTimestamp(t.entry_at),utcTimestamp(t.exit_at),
       settled?'settled':'legacy_unsettled',t.outcome_label,JSON.stringify(t.rules.map(({id,name})=>({id,name}))),t.notes];
   }
 }

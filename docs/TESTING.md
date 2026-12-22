@@ -2,6 +2,8 @@
 
 ## Phase 4.3 CSV export
 
+Run `npm.cmd run benchmark:csv` separately with Docker Desktop running. The Ubuntu push job on the CSV branch repeats these measurements. The browser test captures Settings at 1440, 768 and 375 pixels in `test-results/csv`. Only the three synthetic PNG files are uploaded for seven days on success. The session gate checks rejection of the CSV download after access expiration and revocation. The portability fixture also compares legacy journal entries, exact percentage risk and Backtesting results across CSV and JSON.
+
 Run `npm.cmd run test:races` to repeat the two-session CSV consistency check alongside the existing financial races. The CSV branch push also runs this gate. A concurrent trade correction can appear in the export in full or be absent in full. Partial changes across the journal, posted P&L and current balance fail the test.
 
 Run `npm.cmd run test:unit` for formatting and scope validation. With Docker Desktop running, `npm.cmd run test:all` exercises `csv_export.sql` on clean and upgraded fixtures, real Supabase ownership, ledger reconciliation, reports beyond a single journal page, and actual browser downloads at responsive widths. `npm.cmd run test:session` checks the existing session lifecycle. Use synthetic data only. Chromium deletes its downloaded files in a finally block. See [CSV reports](CSV_EXPORT.md) for sizing and spreadsheet import guidance.

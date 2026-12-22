@@ -34,6 +34,14 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/phase-4/csv-export'
         run: npm run test:races
       - run: npm audit
+      - name: Upload isolated CSV settings screenshots
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/phase-4/csv-export'
+        uses: actions/upload-artifact@v4
+        with:
+          name: csv-settings
+          path: test-results/csv/settings-*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload isolated restore preview screenshots
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/phase-4/json-restore'
         uses: actions/upload-artifact@v4
@@ -50,6 +58,21 @@ jobs:
           path: playwright-report/safe/
           if-no-files-found: ignore
           retention-days: 7
+
+  csv-benchmark:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-4/csv-export'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run benchmark:csv
 
   restore-verification:
     if: github.event_name == 'push' && github.ref == 'refs/heads/phase-4/json-restore'

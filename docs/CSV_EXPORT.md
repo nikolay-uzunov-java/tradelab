@@ -25,6 +25,8 @@ The analytics filters support an individual account or an explicit set of Person
 
 ## File format and safety
 
+Position entry and exit timestamps are normalized to UTC, including historical offsets. The original fractional seconds are preserved. These timestamps do not determine the historical trading day.
+
 Files use a fixed report name and UTC timestamp. The format is UTF-8 with a BOM, a header, comma or semicolon separators, and CRLF record endings. Text is quoted, embedded double quotes are doubled and internal newlines stay inside the field. Read with a CSV parser. Missing numeric values are empty. Numeric output uses a decimal point without currency symbols or thousands separators. Percent columns contain percentage points. Dates use YYYY-MM-DD. Ledger posting timestamps use UTC.
 
 User text beginning with a spreadsheet operator (including full-width variants), tab or line break, even after whitespace or invisible control characters, receives a leading apostrophe. This intentionally changes risky text in analysis files. Validated numeric negatives remain numeric. Spreadsheet applications may interpret text or reduce numeric precision on open or re-save. In Excel, Sheets or LibreOffice use the import dialog, select UTF-8, the chosen separator and a double-quote text qualifier. Disable automatic formula conversion where available and import identifiers, text and high-precision decimal columns as text. Use a decimal-aware reader for exact arithmetic.
@@ -37,6 +39,12 @@ The same-origin POST to `/api/csv` requires a custom download header, bounded fo
 - Detailed and comparison snapshots have a 64 MiB accumulation guard. The complete CSV has a 64 MiB cap. The server uses a 60-second abort signal for reads and checks the deadline before returning. Infrastructure timeouts and memory limits may be lower.
 - Each process permits one in-flight export per owner and two total. The browser prevents repeated clicks during a request. This is local admission control. Larger deployments need independent capacity testing.
 - On a limit or failure the endpoint refuses the report. Narrow the date range or scope and retry. A successful response means the browser received the file. The operating system controls the final save.
+
+## Reproducing the benchmark
+
+Start Docker Desktop with Linux containers. Run `npm.cmd run benchmark:csv` on Windows or `npm run benchmark:csv` on Linux. The guarded runner creates its own Supabase stack, applies the migrations and grows the same synthetic account from 100 to 20,000 positions. No service URL, customer archive or database credentials are required. The CSV branch push runs this in a separate Ubuntu job.
+
+Each `CSV-BENCH` line reports position count, report kind, verified data row count, SQL and rendering milliseconds (median / nearest-rank p95), serialized snapshot and UTF-8 CSV bytes, and peak Node RSS in KiB. Each kind has a fresh Node process. Peak RSS includes the benchmark input, parsed snapshot, CSV generation and row checks. It excludes PostgreSQL and the parent runner. The timing excludes HTTP, disk writes and JSON parsing. The seed contains no embedded line breaks, so the benchmark can check its row count directly. The CSV tests exercise multiline fields separately.
 
 ## Local measurements
 

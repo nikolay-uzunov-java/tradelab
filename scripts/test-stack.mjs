@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'benchmark-restore', 'benchmark-backup', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'benchmark-restore', 'benchmark-backup', 'benchmark-csv', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -416,6 +416,23 @@ async function compileBackupTool(tool = 'backup-benchmark') {
   return join(output,'scripts',tool+'.js');
 }
 
+async function benchmarkCsv() {
+  const script = await compileBackupTool('csv-benchmark');
+  const psql = ['exec','-i','supabase_db_'+project,'psql','-X','-qAt','-U','postgres','-v','ON_ERROR_STOP=1'];
+  const sql = await readFile(join(root,'supabase','benchmarks','csv.sql'));
+  const seed = await readFile(join(root,'supabase','benchmarks','backup_seed.sql'));
+  let first = 1;
+  for (const n of [100,1000,10000,20000]) {
+    await checkWorkspace();
+    await timed('Seed ' + n, () => command('docker',[...psql,'-v','first='+first,'-v','last='+n],{input:seed}));
+    for (const kind of ['history','journal','ledger','strategy','calendar','backtesting']) {
+      const input = await command('docker',[...psql,'-v','kind='+kind],{input:sql,capture:true});
+      await command(process.execPath,[script,kind,String(n)],{input});
+    }
+    first = n + 1;
+  }
+}
+
 async function benchmarkBackup() {
   const restore = mode === 'benchmark-restore';
   const script = await compileBackupTool(restore ? 'restore-benchmark' : 'backup-benchmark');
@@ -531,6 +548,7 @@ try {
   }
   await timed('Disposable Supabase startup', prepare);
   const env = await status();
+  if (mode === 'benchmark-csv') await timed(mode, benchmarkCsv);
   if (mode === 'benchmark-backup' || mode === 'benchmark-restore') await timed(mode, benchmarkBackup);
   if (mode === 'benchmark-release') {
     await confirmationReady(env);

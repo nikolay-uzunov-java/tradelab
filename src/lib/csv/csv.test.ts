@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { csv, numeric } from './format';
 import { exportQuery } from './query';
-import { renderReport } from './reports';
+import { renderReport, utcTimestamp } from './reports';
 
 const id = '00000000-0000-4000-8000-000000000910';
 const options = { accounts:[{id,name:'A',account_type:'demo' as const,current_balance:'1'}], strategies:[] };
 const query = (s:string) => exportQuery(new URLSearchParams(s),options);
 
 describe('CSV file contract', () => {
+  it('converts offset timestamps to UTC without losing sub-second precision',()=>{
+    expect(utcTimestamp('2026-01-01T01:00:00.123456+02:00')).toBe('2025-12-31T23:00:00.123456Z');
+    expect(utcTimestamp('2026-12-10T09:00:00Z')).toBe('2026-12-10T09:00:00Z');
+    expect(utcTimestamp(null)).toBeNull();
+    expect(()=>utcTimestamp('2026-12-10T09:00:00')).toThrow();
+  });
   it('writes BOM, quoted Unicode, embedded newlines, quotes, delimiters and CRLF records',()=>{
     expect(csv(['a','b'],[['€; б, "quote"\r\nrow',null]],';')).toBe('\uFEFF"a";"b"\r\n"€; б, ""quote""\r\nrow";\r\n');
   });
@@ -15,6 +21,8 @@ describe('CSV file contract', () => {
     expect(csv(['risk','net','R','sequence'],[[numeric('54.6250000000000000'),numeric('-51.63'),numeric('0'),numeric('9223372036854775807')]]))
       .toContain('\r\n54.6250000000000000,-51.63,0,9223372036854775807\r\n');
     expect(()=>numeric('-1+1')).toThrow();
+    expect(()=>csv(['a'],[[{decimal:'=1+1'}]])).toThrow();
+    expect(()=>csv(['a'],[[{decimal:'1,=1'}]])).toThrow();
     expect(()=>csv(['a'],[[Number.NaN]])).toThrow();
     expect(()=>csv(['a'],[[]])).toThrow();
   });

@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { test, expect, signIn } from '../support/browser';
 import { researchFixture } from '../support/research';
@@ -30,9 +30,23 @@ test('CSV settings and applied report scopes download complete private files at 
   for (const width of [1440,768,375]) {
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await mkdir('test-results/csv',{recursive:true});
+    await page.screenshot({path:'test-results/csv/settings-'+width+'.png',fullPage:true,animations:'disabled',
+      mask:[page.locator('input[type=password]')]});
   }
   await page.getByLabel('CSV separator').selectOption(';');
-  const journal=await download(page);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/csv',async route=>{
+    await gate;
+    await route.continue();
+  },{times:1});
+  const first = download(page);
+  try {
+    await expect(page.getByRole('button',{name:'Download CSV'})).toBeDisabled();
+    await expect(page.getByText('Preparing CSV…',{exact:true})).toBeVisible();
+  } finally { release(); }
+  const journal=await first;
   expect(journal.startsWith('\uFEFF"trade_id";"revision"')).toBe(true);
   for (const id of ids) expect(journal.includes(id)).toBe(true);
   await page.goto('/dashboard/journal?direction=short&account='+project.id);
@@ -61,6 +75,11 @@ test('CSV endpoint refuses cross-origin, ownership overrides, forged scopes and 
   expect((await page.request.post(url,{headers:{...headers,origin:'https://example.test'},form})).status()).toBe(403);
   expect((await page.request.post(url,{headers,form:{...form,user_id:owner.id}})).status()).toBe(400);
   expect((await page.request.post(url,{headers,form:{report:'ledger',account:crypto.randomUUID()}})).status()).toBe(403);
+  await page.goto('/dashboard/journal');
   await page.context().clearCookies();
   expect((await page.request.post(url,{headers,form})).status()).toBe(401);
+  const downloadButton=page.getByRole('button',{name:'Download CSV'});
+  await downloadButton.click();
+  await expect(page.getByRole('alert')).toContainText('Sign in again');
+  await expect(downloadButton).toBeEnabled();
 });
