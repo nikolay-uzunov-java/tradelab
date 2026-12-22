@@ -4,6 +4,14 @@
 
 `202612180001_json_backup.sql` adds only `public.export_backup_v1(p_preview boolean default false) returns json`. This stable security-invoker function pins an empty search path and UTC, checks `auth.uid()`, applies existing RLS and permits execution only by authenticated clients. The preview returns counts. A full export uses a transaction-scoped advisory lock per owner and returns the counts, export timestamp and 15 ordered collections from the calling statement's snapshot. See [JSON backup](JSON_BACKUP.md) for the inventory, error codes, limits and compatibility contract. No tables, indexes, policies or historical rows change.
 
+### Transactional restore
+
+`202612210001_json_restore.sql` adds pgcrypto in extensions if absent, plus a private schema with RLS-protected `signing_key` and `receipts`. The singleton key and owner-keyed receipt are operational state. The latter records request, file digest, timestamp, pending transaction ID or completed summary. Public, anonymous, authenticated and service roles have no direct private access.
+
+Authenticated clients may execute the invoker `restore_eligible_v1()` and the narrowly scoped definer `restore_backup_v1(uuid,text,bigint,text,text)`. Both use an empty search path. The latter requires a short-lived server proof for the exact remapped payload, owner and request, then takes an exclusive owner advisory lock. The private `guard_root()` triggers on account and strategy inserts take shared transaction locks. All other business rows require these roots. `writing(uuid)` checks the current transaction's pending receipt in the two posting triggers. Only that reconstruction avoids extra openings and automatic settlements. The private `reconcile(uuid)` checks signed movement continuity, numeric revision history, child membership and financial totals before completing the receipt. The migration does not rewrite existing data. See [restore](JSON_RESTORE.md) for grants, key setup, rollback, resource limits and retry semantics.
+
+`202612220001_restore_posting_order.sql` adds a private invoker trigger function `restore_private.check_posting_order()` with an empty search path and no execution grants to application roles. Before a pending receipt becomes complete, it verifies the transaction and owner and rejects non-increasing trade revisions in account sequence order, partitioned by account and trade. It does not fire during ordinary financial operations.
+
 ## Compact analytics reads
 
 `202612170001_compact_analytics.sql` adds four stable SECURITY INVOKER functions with an empty search path and explicit caller identity checks. EXECUTE is revoked from PUBLIC, anon, authenticated and service_role, then granted only to authenticated. Existing RLS, views, indexes, tables, financial writers, historical versions and earlier RPCs are unchanged.

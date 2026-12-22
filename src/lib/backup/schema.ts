@@ -140,7 +140,8 @@ export function scalar(value: unknown, type: string): boolean {
     const pattern = type === 'date' ? /^\d{4}-\d\d-\d\d$/ :
       /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|\+00:00)$/;
     const date = new Date(value);
-    return pattern.test(value) && Number.isFinite(date.valueOf()) && date.toISOString().slice(0,10) === value.slice(0,10);
+    return !value.startsWith('0000-') && pattern.test(value) && Number.isFinite(date.valueOf()) &&
+      date.toISOString().slice(0,10) === value.slice(0,10);
   }
   if (/^s\d+$/.test(type)) return !value.includes('\0') && [...value].length <= Number(type.slice(1));
   const spec = /^d(\d+)_(\d+)$/.exec(type);

@@ -1,8 +1,16 @@
 import { readFileSync } from 'node:fs';
+import { inspectDocument, parseDocument } from '../src/lib/restore/parse';
+import { remap } from '../src/lib/restore/remap';
 import { serializeBackup, validatedBody, verifyBackup } from '../src/lib/backup/archive';
 
 function report() {
   const input = readFileSync(0, 'utf8');
+  if (process.argv[2] === '--remap-upgrade') {
+    const file = serializeBackup(validatedBody(JSON.parse(input)));
+    const archive = inspectDocument(parseDocument(file));
+    process.stdout.write(JSON.stringify(remap(archive.data)));
+    return;
+  }
   if (process.argv[2] === '--verify-upgrade') {
     const { data } = verifyBackup(serializeBackup(validatedBody(JSON.parse(input))));
     if (!data.trade_revisions.some(r => !('fixed_risk_amount' in r.snapshot) && r.snapshot.net_pnl === '150.00')) {

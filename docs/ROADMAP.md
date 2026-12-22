@@ -19,7 +19,7 @@
 
 4. **Portability and localization**
    - **Phase 4.1** provides read-only [JSON backup](JSON_BACKUP.md), integrity validation and a counts preview.
-   - **Phase 4.2** will implement authorized JSON restore with identifier remapping and transactional safeguards.
+   - **Phase 4.2** adds [transactional JSON restore](JSON_RESTORE.md) for empty destinations with a read-only preview, explicit confirmation and financial reconciliation.
    - CSV export, TradeLab v1.6 import and English/Bulgarian localization remain future work.
 5. **Automation and commercialization** — Private screenshot capture and AI workflows, exchange and broker connectors, Stripe tiers and administration.
 

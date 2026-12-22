@@ -32,9 +32,9 @@ export function serializeBackup(body: Body) {
   return file;
 }
 
-export function verifyBackup(file: string) {
-  if (Buffer.byteLength(file) > limits.bytes) throw new BackupLimit();
-  const value: unknown = JSON.parse(file);
+export function verifyBackup(file: unknown) {
+  if (typeof file === 'string' && Buffer.byteLength(file) > limits.bytes) throw new BackupLimit();
+  const value: unknown = typeof file === 'string' ? JSON.parse(file) : file;
   keys(value, [...Object.keys(format), 'exportedAt', 'manifest', 'data', 'integrity']);
   for (const [key, expected] of Object.entries(format)) check(value[key] === expected);
   keys(value.integrity, ['algorithm', 'digest']);

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { entities, format, type Entity, type Manifest } from '@/lib/backup/schema';
 
-const labels: Record<Entity, string> = {
+export const labels: Record<Entity, string> = {
   trading_accounts: 'Accounts', account_ledger: 'Ledger movements', strategies: 'Strategies',
   strategy_versions: 'Strategy versions', strategy_rules: 'Rules', strategy_version_rules: 'Rule definitions',
   trades: 'Trades incl. deleted', trade_selected_rules: 'Trade rule selections', trade_exits: 'Exits',
@@ -77,7 +77,7 @@ export function BackupPanel() {
       <span className="rounded border border-teal-700 px-2 py-1 text-xs text-teal-300">JSON · v{format.formatVersion}</span>
     </div>
     <p className="muted">Download your accounts, ledger, strategies and rules, all trades including deleted trades and revisions, templates and backtesting projects. Sign-in details are excluded.</p>
-    <p className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-100">This file contains private financial data and is unencrypted. Store it securely. Restore is not available yet.</p>
+    <p className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-100">This file contains private financial data and is unencrypted. Store it securely. Restore requires an empty workspace.</p>
     <div className="flex flex-wrap gap-3" aria-busy={!!pending}>
       <button disabled={!!pending} onClick={() => request('download')}>{pending === 'download' ? 'Preparing backup…' : 'Download full backup'}</button>
       <button className="secondary" disabled={!!pending} onClick={() => request('preview')}>{pending === 'preview' ? 'Counting…' : 'Preview record counts'}</button>

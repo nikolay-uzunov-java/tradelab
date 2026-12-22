@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 4.2 JSON restore
+
+- Enforce chronological trade revision postings within each account, including transfers back to the original account. Added a private receipt check in `202612220001_restore_posting_order.sql` and an HTTP replay test.
+- Added bounded v1 file validation, an account and record preview, explicit confirmation and a transactional restore into an empty workspace.
+- Added private signing and receipt tables, root-write synchronization, historical reconstruction and independent database reconciliation in `202612210001_json_restore.sql`. Configure the server-only key as described in [JSON restore](JSON_RESTORE.md).
+- Added two-destination round trips, tampering, rollback, concurrent writes, session checks, browser coverage and a disposable restore benchmark. Export limits remain higher than restore limits.
+
 ## Phase 4.1 JSON backup
 
 - Added on-demand record counts and a complete, unencrypted JSON download in Settings.

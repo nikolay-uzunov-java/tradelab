@@ -1,5 +1,15 @@
 # Testing TradeLab
 
+## Phase 4.2 JSON restore
+
+Start Docker Desktop with Linux containers. Run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd run benchmark:restore` and `npm.cmd audit` sequentially. Use npm on Linux. The guarded runner reads the disposable database's private signing key in memory. Never supply a hosted key or user archive. The feature branch push workflow also runs races and the benchmark on an isolated Ubuntu runner.
+
+The SQL package runs after clean installation and populated upgrade. Test malformed files, re-signed financial alterations and receipt rollback. API tests restore the same source into separate owners and compare all 15 sections, including nested UUIDs, then exercise ordinary writes. Chromium tests preview and restore actual downloads, check confirmation and eligibility and visit financial screens before and after. Keep temporary downloads out of reports and delete them immediately after reading. The branch CI retains only synthetic Settings screenshots for seven days on success. See [JSON restore](JSON_RESTORE.md) for benchmark methodology and the disposable hosted checklist.
+
+The populated-upgrade check in `supabase/tests/restore_upgrade.sql` sends the v1 export of a migrated pre-ledger trade through the real upload validator and ID mapping. It reconstructs a second owner within a rolled-back SQL test and compares all 15 re-exported collections with the remapped source, including the $250.75 migration adjustment and $1,550.75 closing balance.
+
+The API fixture swaps the two equal $20 credits on the original account of a transferred trade. It checks rejection by the file validator and, independently, rollback of the server-signed invalid payload before receipt completion. Chromium repeats the original confirmed HTTP request after success and checks the receipt and full re-export for duplicates.
+
 ## Phase 4.1 JSON export
 
 With Docker running, run `npm.cmd run test:all`, `npm.cmd run test:session`, `npm.cmd run test:races`, `npm.cmd audit` and `npm.cmd run benchmark:backup` sequentially. On Linux use npm. The benchmark is separate from CI. Only the guarded runner may seed synthetic data.

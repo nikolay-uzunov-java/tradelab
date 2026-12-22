@@ -5,7 +5,7 @@ import { identity, localClient } from './local';
 import { researchFixture } from './research';
 import { mutateTemplate, templateInput } from './templates';
 
-export async function backupFixture(label: 'backup-api' | 'backup-browser') {
+export async function backupFixture(label: 'backup-api' | 'backup-browser' | 'restore-api' | 'restore-browser') {
   const client = localClient();
   const credentials = identity(label);
   const login = await client.auth.signInWithPassword(credentials);
