@@ -57,7 +57,7 @@ export function CsvDownload({ report, params, description, formId }: {
     }
   }
   const delimiter = useRef<HTMLSelectElement>(null);
-  return <div className="my-3 min-w-0 space-y-2 text-sm" aria-busy={pending}>
+  return <div role="group" aria-label="CSV download" className="my-3 min-w-0 space-y-2 text-sm" aria-busy={pending}>
     <div className="flex flex-wrap items-center gap-3">
       <button className="secondary" type="button" disabled={pending} onClick={download}>Download CSV</button>
       <select className="!w-auto" aria-label="CSV separator" ref={delimiter} disabled={pending}>

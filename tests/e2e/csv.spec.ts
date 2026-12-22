@@ -78,8 +78,13 @@ test('CSV endpoint refuses cross-origin, ownership overrides, forged scopes and 
   await page.goto('/dashboard/journal');
   await page.context().clearCookies();
   expect((await page.request.post(url,{headers,form})).status()).toBe(401);
-  const downloadButton=page.getByRole('button',{name:'Download CSV'});
+  const controls=page.getByRole('group',{name:'CSV download',exact:true});
+  const downloadButton=controls.getByRole('button',{name:'Download CSV'});
+  const request = page.waitForResponse(r=>r.url()===origin+url && r.request().method()==='POST');
   await downloadButton.click();
-  await expect(page.getByRole('alert')).toContainText('Sign in again');
+  expect((await request).status()).toBe(401);
+  const alert=controls.getByRole('alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveText('Sign in again to export this report.');
   await expect(downloadButton).toBeEnabled();
 });
