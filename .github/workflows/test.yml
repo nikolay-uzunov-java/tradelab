@@ -34,6 +34,14 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/phase-4/csv-export'
         run: npm run test:races
       - run: npm audit
+      - name: Upload isolated legacy preview screenshots
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/phase-4/legacy-import'
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-preview
+          path: test-results/legacy/import-*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload isolated CSV settings screenshots
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/phase-4/csv-export'
         uses: actions/upload-artifact@v4
@@ -89,3 +97,19 @@ jobs:
       - run: npm ci
       - run: npm run test:races
       - run: npm run benchmark:restore
+
+  legacy-verification:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-4/legacy-import'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:races
+      - run: npm run benchmark:legacy

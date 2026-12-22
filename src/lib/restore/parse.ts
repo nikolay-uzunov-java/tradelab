@@ -12,7 +12,7 @@ export function decodeUpload(bytes: Uint8Array) {
 
 // Scan the grammar before materializing the tree. JSON.parse alone collapses
 // repeated keys and converts unsafe numeric literals to rounded JS numbers.
-export function parseDocument(text: string): unknown {
+export function scanDocument(text: string, legacyDecimals = false) {
   if (Buffer.byteLength(text) > limit.bytes) throw new BackupLimit();
   let i = 0, values = 0;
   function space() {
@@ -63,6 +63,14 @@ export function parseDocument(text: string): unknown {
     }
     if (text.startsWith('true',i) || text.startsWith('null',i)) { i += 4; return; }
     if (text.startsWith('false',i)) { i += 5; return; }
+    if (legacyDecimals) {
+      const literal = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d{1,2})?/y;
+      literal.lastIndex = i;
+      const match = literal.exec(text);
+      check(match && match[0].length <= 40);
+      i = literal.lastIndex;
+      return;
+    }
     const start = i;
     while (text.charCodeAt(i) >= 48 && text.charCodeAt(i) <= 57) i++;
     check(i > start && i - start <= 10 && Number(text.slice(start,i)) <= 2147483647);
@@ -70,6 +78,10 @@ export function parseDocument(text: string): unknown {
   value(1);
   space();
   check(i === text.length);
+}
+
+export function parseDocument(text: string): unknown {
+  scanDocument(text);
   return JSON.parse(text);
 }
 
@@ -91,7 +103,7 @@ export function inspectDocument(input: unknown) {
   return { ...body, digest, rows };
 }
 
-function validateHistory(data: BackupData) {
+export function validateHistory(data: BackupData) {
   // Matching the posting multiset and running balances alone cannot detect
   // two equal-value postings exchanged across revisions of the same trade.
   const lastRevision = new Map<string,number>();

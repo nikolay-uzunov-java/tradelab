@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mode = process.argv[2];
-if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'benchmark-restore', 'benchmark-backup', 'benchmark-csv', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
+if (!['db', 'integration', 'e2e', 'headed', 'all', 'benchmark', 'benchmark-analytics', 'benchmark-lab', 'benchmark-advanced', 'benchmark-backtesting', 'benchmark-calendar', 'benchmark-release', 'benchmark-legacy', 'benchmark-restore', 'benchmark-backup', 'benchmark-csv', 'races', 'navigation', 'session'].includes(mode)) throw new Error('Invalid test suite.');
 const beforeJournalPage = mode === 'benchmark' && process.argv[3] === '--before-journal-page';
 if (process.argv.length !== (beforeJournalPage ? 4 : 3)) throw new Error('Invalid test runner options.');
 const ports = { api: 56421, db: 56422, shadow: 56420, mail: 56424, app: 56430 };
@@ -41,7 +41,8 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 
 function command(program, args, { cwd = root, env = safeEnv, capture = false, input } = {}) {
   const child = spawn(program, args, {
-    cwd, env, windowsHide: true, stdio: [input ? 'pipe' : 'ignore', capture ? 'pipe' : 'inherit', capture ? 'pipe' : 'inherit'],
+    cwd, env, windowsHide: true, timeout: program === 'docker' && args[0] === 'info' ? 30000 : 0,
+    stdio: [input ? 'pipe' : 'ignore', capture ? 'pipe' : 'inherit', capture ? 'pipe' : 'inherit'],
   });
   active = child;
   let output = '';
@@ -434,19 +435,20 @@ async function benchmarkCsv() {
 }
 
 async function benchmarkBackup() {
-  const restore = mode === 'benchmark-restore';
-  const script = await compileBackupTool(restore ? 'restore-benchmark' : 'backup-benchmark');
+  const legacy = mode === 'benchmark-legacy';
+  const restore = legacy || mode === 'benchmark-restore';
+  const script = await compileBackupTool(legacy ? 'legacy-benchmark' : restore ? 'restore-benchmark' : 'backup-benchmark');
   const sql = async (name, first, last, capture = false) => command('docker',
     ['exec','-i','supabase_db_' + project,'psql','-X','-qAt','-U','postgres','-v','ON_ERROR_STOP=1','-v','first='+first,'-v','last='+last],
     { input: await readFile(join(root,'supabase','benchmarks','backup_'+name+'.sql')), capture });
   let first = 1;
   for (const n of [100,1000,10000,20000]) {
-    await timed('Seed ' + n, () => sql('seed',first,n));
+    if (!legacy) await timed('Seed ' + n, () => sql('seed',first,n));
     if (!restore) await sql('measure',first,n);
-    const input = await sql('payload',first,n,true);
+    const input = legacy ? undefined : await sql('payload',first,n,true);
     if (!restore) await command(process.execPath,[script],{input});
     else {
-      const output = await command(process.execPath,[script],{input,capture:true});
+      const output = await command(process.execPath,legacy?[script,String(n),'--pipe']:[script],{input,capture:true});
       const [metrics, payload] = output.trimEnd().split('\n');
       const stats = JSON.parse(metrics);
       console.log(JSON.stringify(stats));
@@ -549,7 +551,7 @@ try {
   await timed('Disposable Supabase startup', prepare);
   const env = await status();
   if (mode === 'benchmark-csv') await timed(mode, benchmarkCsv);
-  if (mode === 'benchmark-backup' || mode === 'benchmark-restore') await timed(mode, benchmarkBackup);
+  if (['benchmark-backup','benchmark-restore','benchmark-legacy'].includes(mode)) await timed(mode, benchmarkBackup);
   if (mode === 'benchmark-release') {
     await confirmationReady(env);
     await timed('Analytics release benchmark', () => benchmarkRelease(env));

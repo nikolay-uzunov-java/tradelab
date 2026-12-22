@@ -68,7 +68,7 @@ export const fields = {
   },
 } as const;
 
-const order = {
+export const order = {
   trading_accounts: ['id'],
   strategies: ['id'],
   strategy_versions: ['strategy_id', 'version'],
